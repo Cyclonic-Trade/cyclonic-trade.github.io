@@ -395,6 +395,7 @@ body.spec .cerbar{display:none}
 .esp{display:block;width:100%;text-align:left;padding:0 10px;border:0;background:none;border-radius:0}
 #bar button{font-size:10px;letter-spacing:0}@media(min-width:420px){#bar button{font-size:11px}}
 .usoL{height:8px;border-radius:4px;background:#242429;overflow:hidden}.usoL i{display:block;height:100%;border-radius:4px;background:#e5b85c}.stat4.tre3{grid-template-columns:repeat(3,1fr)}
+.gm{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #242429}.gm>button{flex:none}.gmc{display:flex;align-items:center;gap:12px;flex:1!important;min-width:0;text-align:left;padding:4px 0;border:0;background:none;box-shadow:none}.gmc>span:last-child{min-width:0;overflow-wrap:anywhere}.gmc .mute{display:block}.gst{margin-left:auto;flex:none}.gch{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.gch .chip{max-width:100%;overflow-wrap:anywhere}.gfine{display:flex;flex-wrap:wrap;gap:8px}
 .row .avatar{flex:none}.dk>.dkp{flex:none}.dk .mute b{display:inline;font-size:inherit}.prof .mute{display:block}
 /* versione 30: versione precisa nella Wish List */
 .versw{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.versw .chip{flex:1;min-width:150px}
@@ -438,7 +439,7 @@ html,body{overscroll-behavior-y:contain}
 <div id="bar"></div><div id="fab"><button id="piuF" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="bord" aria-label="Ordina"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m0 0l-3-3m3 3l3-3M16 20V4m0 0l-3 3m3-3l3 3"/></svg></button><button id="bgr" aria-label="Raggruppa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></button></div>
 <dialog id="dlg"></dialog><dialog id="tr"></dialog><dialog id="add"></dialog>
 <footer id="legale" class="mute" style="text-align:center;margin:24px 0 0;font-size:12px;line-height:1.5"><p>Dati, immagini e prezzi delle carte forniti da <a href="https://scryfall.com" target="_blank" rel="noopener" style="color:#e5b85c">Scryfall</a>. Cyclonic Trade non è prodotto né approvato da Scryfall.</p><p lang="en">Cyclonic Trade is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noopener" style="color:#e5b85c">Fan Content Policy</a>. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p></footer>
-<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 34</p>
+<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 35</p>
 <script>
 const $=id=>document.getElementById(id);
 let db={places:{},cards:{},rate:7.46};
@@ -691,7 +692,7 @@ const icone={Collezione:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><
 const monete='<svg width="24" height="24" viewBox="0 0 24 24" fill="#e5b85c" stroke="#7a561c"><ellipse cx="9" cy="18" rx="7" ry="3"/><ellipse cx="9" cy="14" rx="7" ry="3"/><ellipse cx="9" cy="10" rx="7" ry="3"/><ellipse cx="16" cy="7" rx="7" ry="3"/></svg>';
 const titolo=p=>p==='Vendite'?'Trading Post':p;
 function barra(){
-  $('bar').innerHTML=[['','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>','Home'],['Collezione','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="14" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v12"/></svg>','Collezione'],['#','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-3-3"/><path d="M20 16H5l3 3"/></svg>','Trades'],['Wish List','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>','Wish List'],['%','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1-5h14l1 5"/><path d="M4 9a3 3 0 0 0 5 2 3 3 0 0 0 6 0 3 3 0 0 0 5-2"/><path d="M5 13v7h14v-7"/></svg>','Market'],['!',ico.ingranaggio,L('Opzioni','Settings')]].map(([p,i,n])=>`<button data-b="${p}" class="${p===cur.split('/')[0]?'qui':''}"><i>${i}</i>${n}${(x=>x?`<em class="nuove">${x}</em>`:'')(p==='#'?window.ON?.daFare().scambi:p==='%'?window.ON?.daFare().amici:0)}</button>`).join('');
+  $('bar').innerHTML=[['','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>','Home'],['Collezione','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="14" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v12"/></svg>','Collezione'],['#','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-3-3"/><path d="M20 16H5l3 3"/></svg>','Trades'],['Wish List','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>','Wish List'],['%','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1-5h14l1 5"/><path d="M4 9a3 3 0 0 0 5 2 3 3 0 0 0 6 0 3 3 0 0 0 5-2"/><path d="M5 13v7h14v-7"/></svg>','Market'],['!',ico.ingranaggio,L('Opzioni','Settings')]].map(([p,i,n])=>`<button data-b="${p}" class="${p===cur.split('/')[0]?'qui':''}"><i>${i}</i>${n}${(x=>x?`<em class="nuove">${x}</em>`:'')(p==='#'?window.ON?.daFare().scambi:p==='%'?(f=>f?f.amici+f.gruppi:0)(window.ON?.daFare()):0)}</button>`).join('');
 }
 $('bar').onclick=e=>{
   esci();
@@ -1614,7 +1615,7 @@ if(EN){
   const re=t.sort((x,y)=>y[0].length-x[0].length).map(([a,b])=>[new RegExp('(?<![\\p{L}])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','gu'),b]);
   const tr=x=>re.reduce((v,[a,b])=>v.replace(a,b),x);
   const passa_=n=>{
-    if(n.nodeType===3){if(!n.parentNode?.closest?.('textarea,script,style')){const v=tr(n.data);if(v!==n.data)n.data=v}return}
+    if(n.nodeType===3){if(!n.parentNode?.closest?.('textarea,script,style,[data-nt]')){const v=tr(n.data);if(v!==n.data)n.data=v}return}
     if(n.nodeType!==1)return;
     if(n.tagName==='OPTION'&&!n.hasAttribute('value'))n.setAttribute('value',n.textContent);
     if(n.placeholder){const v=tr(n.placeholder);if(v!==n.placeholder)n.placeholder=v}
@@ -1978,7 +1979,7 @@ const tessereFuturo=l=>`<div class="futuro">${FUTURO.filter(([k])=>l.includes(k)
 const vuotoM=(i,t)=>`<div class="vuotoM">${i}<p>${t}</p></div>`;
 function mercato(){
   window.ON?.entraMarket();
-  const g=geo(),io=mioProfilo(),ric=window.ON?.daFare().amici||0,tabs={smart:'Smart Match',...(window.ON?{friends:L('I miei amici','My friends')+(ric?` (${ric})`:'')}:{}),explore:'Explore',players:'Players',groups:'Groups & Events',community:'Community'};
+  const g=geo(),io=mioProfilo(),fare=window.ON?.daFare(),inv=fare?.gruppi||0,ric=(fare?.amici||0)+inv,pgOn=!!window.ON?.conGruppi,tabs={smart:'Smart Match',...(window.ON?{friends:L('I miei amici','My friends')+(ric?` (${ric})`:'')}:{}),explore:'Explore',players:'Players',groups:'Groups & Events'+(inv?` (${inv})`:''),community:'Community'};
   const scambio=io.binder.filter(scambiabile).reduce((t,x)=>t+x.q,0),vendita=io.binder.filter(x=>x.av==='sell'||x.av==='both').reduce((t,x)=>t+x.q,0);
   const dove_=g.city||g.region||g.country?[g.city,g.region,g.country].filter(Boolean).join(', '):L('Imposta la tua zona','Set your area');
   let h=`<div class="tabs">${Object.entries(tabs).map(([k,n])=>`<button class="chip ${k===mtab?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`+
@@ -1997,9 +1998,9 @@ function mercato(){
     h+=`<section class="blocco"><p class="fsec" style="margin-top:0">${L('Il mio profilo pubblico','My public profile')}</p><div class="prof"><span class="avatar">${esc((db.nick||'?')[0].toUpperCase())}</span><div><b style="font:700 20px 'Cinzel',Georgia,serif">${esc(db.nick||L('Senza nickname','No nickname'))}</b><span class="mute">${esc(g.city||'')}</span><br><button data-nick style="margin-top:6px">${L('Cambia nickname','Change nickname')}</button></div></div><div class="stat4"><div><b>${scambio}</b>Trade Binder</div><div><b>${io.wish.length}</b>Wish List</div><div><b>${fatti}</b>${L('scambi','trades')}</div><div><b>${vendute_}</b>${L('vendite','sales')}</div></div><p class="mute">${L('Valutazione','Rating')}: ★ — · ${L('0 feedback. Si potrà lasciare una sola recensione per operazione, solo dopo la conferma di entrambi.','0 feedback. One review per completed deal, only after both people confirm it.')}</p></section>`+
       (window.ON?(ON.dentro?`<button class="row" data-tab="friends"><i>${ico.persone}</i><span><b>${L('I miei amici','My friends')}</b></span>›</button>`+ON.pubbliciHtml():ON.striscia()):'')+(window.ON?.dentro?`<div class="duebtn"><button data-on="imp">${L('Impostazioni e privacy','Settings and privacy')}</button></div>`:'')+vuotoM(ico.persone,window.ON?(ON.pubblico?L('Qui vedi chi ha scelto di essere pubblico. ','Here you see players who chose to be public. '):'')+L('La ricerca per zona, la reputazione e i messaggi arrivano dopo.','Search by area, reputation and messages come later.'):L('Gli altri giocatori, con profilo, reputazione, messaggi e proposte, arrivano con gli account.','Other players, with profile, reputation, messages and proposals, arrive with accounts.'));
   }
-  if(mtab==='groups')h+=`<section class="blocco"><div class="bt"><i>${ico.persone}</i><div><b>${L('I miei riferimenti','My places')}</b><span class="mute">Store: ${esc(g.store||'—')} · Playgroup: ${esc(g.playgroup||'—')}</span></div></div><button class="row" data-geo><span><b>${L('Imposta negozio e playgroup','Set store and playgroup')}</b></span>›</button></section>`+tessereFuturo(['pg','sc','tn']);
+  if(mtab==='groups')h+=(window.ON?ON.sezGruppi():'')+`<section class="blocco"><div class="bt"><i>${ico.persone}</i><div><b>${L('I miei riferimenti','My places')}</b><span class="mute">Store: ${esc(g.store||'—')}${pgOn?'':` · Playgroup: ${esc(g.playgroup||'—')}`}</span></div></div><button class="row" data-geo><span><b>${pgOn?L('Imposta negozio','Set store'):L('Imposta negozio e playgroup','Set store and playgroup')}</b></span>›</button></section>`+tessereFuturo([...(pgOn?[]:['pg']),'sc','tn']);
   if(mtab==='community')h+=`<section class="blocco"><div class="bt"><i>${ico.lista}</i><div><b>Community Forum</b><span class="mute">${L('Forum moderato, in arrivo','Moderated forum, coming soon')}</span></div></div>${['Commander','Modern','Standard','Pauper','Competitive','Deckbuilding',L('Regolamento','Rules'),L('Generale','General')].map(x=>`<button class="row" disabled><span><b>${x}</b></span>›</button>`).join('')}</section>`;
-  h+=`<div class="sez"><h2>${L('In arrivo','Coming soon')}</h2></div>`+tessereFuturo(FUTURO.map(([k])=>k).filter(k=>k!=='qr'||!window.ON));
+  h+=`<div class="sez"><h2>${L('In arrivo','Coming soon')}</h2></div>`+tessereFuturo(FUTURO.map(([k])=>k).filter(k=>(k!=='qr'||!window.ON)&&(k!=='pg'||!pgOn)));
   $('mkp').innerHTML=h;
   if($('amq'))$('amq').oninput=()=>$('aml').innerHTML=ON.cercaAmico($('amq').value);
   if($('exl'))$('exq').oninput=()=>$('exl').innerHTML=ON.esplora($('exq').value);
@@ -2016,8 +2017,8 @@ $('mkp').onclick=e=>{
 };
 function geoDlg(){
   const g=geo(),t=(id,et,ph='')=>`<label>${et}<input id="g_${id}" class="svm" value="${esc(g[id]||'')}" placeholder="${ph}"></label>`;
-  apri(`<h2>${L('La mia zona','My area')}</h2><p class="mute">${L('Scrivi solo città e zona: l\'app non usa la tua posizione precisa né il tuo indirizzo.','Type only your city and area: the app does not use your exact location or address.')}</p><div class="f2">${t('country',L('Paese','Country'),L('es. Danimarca','e.g. Denmark'))}${t('region',L('Regione','Region'),L('es. Midtjylland','e.g. Central Jutland'))}${t('city',L('Città','City'),'Aarhus')}<label>${L('Raggio','Radius')}<select id="g_radius">${[5,10,25,50,100].map(k=>`<option value="${k}" ${+g.radius===k?'selected':''}>${k} km</option>`).join('')}</select></label>${t('store',L('Negozio di riferimento','Local store'))}${t('playgroup','Playgroup')}<label>${L('Cerca a livello','Search level')}<select id="g_level">${Object.keys(LIVELLI).map(k=>`<option value="${k}" ${g.level===k?'selected':''}>${lv(k)}</option>`).join('')}</select></label></div><p class="ck" style="margin-top:12px"><label><input type="checkbox" id="g_post" ${g.post?'checked':''}>${L('Accetto anche scambi per posta in tutto il paese (servirà il consenso di entrambi)','I also accept postal trades within my country (both people must agree)')}</label></p><p class="mute">${L('Niente matching mondiale: cerchi sempre vicino a te o al massimo nel tuo paese.','No worldwide matching: you always search near you or at most within your country.')}</p><button class="oro" id="g_ok">${L('Salva','Save')}</button>`);
-  $('g_ok').onclick=()=>{for(const k of ['country','region','city','store','playgroup'])g[k]=$('g_'+k).value.trim();g.radius=+$('g_radius').value;g.level=$('g_level').value;g.post=$('g_post').checked;db.zona=g.city;save();add.close();mercato()};
+  apri(`<h2>${L('La mia zona','My area')}</h2><p class="mute">${L('Scrivi solo città e zona: l\'app non usa la tua posizione precisa né il tuo indirizzo.','Type only your city and area: the app does not use your exact location or address.')}</p><div class="f2">${t('country',L('Paese','Country'),L('es. Danimarca','e.g. Denmark'))}${t('region',L('Regione','Region'),L('es. Midtjylland','e.g. Central Jutland'))}${t('city',L('Città','City'),'Aarhus')}<label>${L('Raggio','Radius')}<select id="g_radius">${[5,10,25,50,100].map(k=>`<option value="${k}" ${+g.radius===k?'selected':''}>${k} km</option>`).join('')}</select></label>${t('store',L('Negozio di riferimento','Local store'))}${window.ON?.conGruppi?'':t('playgroup','Playgroup')}<label>${L('Cerca a livello','Search level')}<select id="g_level">${Object.keys(LIVELLI).map(k=>`<option value="${k}" ${g.level===k?'selected':''}>${lv(k)}</option>`).join('')}</select></label></div><p class="ck" style="margin-top:12px"><label><input type="checkbox" id="g_post" ${g.post?'checked':''}>${L('Accetto anche scambi per posta in tutto il paese (servirà il consenso di entrambi)','I also accept postal trades within my country (both people must agree)')}</label></p><p class="mute">${L('Niente matching mondiale: cerchi sempre vicino a te o al massimo nel tuo paese.','No worldwide matching: you always search near you or at most within your country.')}</p><button class="oro" id="g_ok">${L('Salva','Save')}</button>`);
+  $('g_ok').onclick=()=>{for(const k of ['country','region','city','store','playgroup'])if($('g_'+k))g[k]=$('g_'+k).value.trim();g.radius=+$('g_radius').value;g.level=$('g_level').value;g.post=$('g_post').checked;db.zona=g.city;save();add.close();mercato()};
 }
 function altroM(){
   apri(`<h2>Marketplace</h2>`+voce_('geo',L('La mia zona','My area'),pin)+voce_('vis',L('Visibilità delle cartelle','Folder visibility'),ico.occhio)+voce_('hw','How it works',ico.lista)+voce_('lingua',L('Lingua: passa all\'inglese','Language: switch to Italian'),ico.lingua));
@@ -2381,8 +2382,8 @@ fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols='+Object.keys(VALU
     db.rate=d.rates.DKK;db.rates={...db.rates,...d.rates};$('cambio').value=db.rate;save();draw();
   }).catch(()=>{});
 </script>
-<script src="online.js?v=34"></script>
-<script src="aggiorna.js?v=34"></script>
-<script src="trasloco.js?v=34"></script>
+<script src="online.js?v=35"></script>
+<script src="aggiorna.js?v=35"></script>
+<script src="trasloco.js?v=35"></script>
 </body>
 </html>

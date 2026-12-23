@@ -18,7 +18,7 @@ Cyclonic Trade è una web app per collezionisti di Magic: The Gathering, pensata
 - Non è un programmatore. Scrivi in italiano, spiega in modo semplice e dai passaggi verificabili.
 - Prima di ogni modifica verifica cosa esiste già. Se una funzione c'è e funziona, non toccarla. Intervieni solo su ciò che manca o è difettoso.
 - Vuole accumulare più modifiche e farle insieme. Quando dice di non applicare ancora una modifica, annotala e aspetta.
-- Ogni rilascio deve aumentare il numero di versione scritto in fondo alla pagina (elemento `#ver`, ora "versione 34") e lo stesso numero in `versione.json` e in `?v=` di `online.js`, `aggiorna.js` e `trasloco.js`. Serve a lui per capire se sta guardando la versione nuova.
+- Ogni rilascio deve aumentare il numero di versione scritto in fondo alla pagina (elemento `#ver`, ora "versione 35") e lo stesso numero in `versione.json` e in `?v=` di `online.js`, `aggiorna.js` e `trasloco.js`. Serve a lui per capire se sta guardando la versione nuova.
 - Non perdere i suoi dati: ogni operazione che rimuove o sposta carte chiama `copia()` (salva in `localStorage` la chiave `grimorio_prima`, usata da "Annulla ultima rimozione"). Le eliminazioni chiedono doppia conferma.
 - Non dire che una funzione "funziona" se non l'hai provata. Dichiara cosa hai verificato e cosa no.
 
@@ -70,6 +70,7 @@ Restano: importazione da testo, CSV di ManaBox e backup; selezione multipla con 
 - "Pubblica" dipende da `supabase/03-pubblico.sql`: finché manca sul server l'app se ne accorge (`pubOk`, `controllaPub`), la mostra spenta "In arrivo" e il resto funziona; appena il file è eseguito si accende da sola.
 - Numeri dell'app (versione 28, `supabase/02-numeri.sql`): menu > account > "Numeri dell'app", solo per chi ha `privato.profili.admin` (il creatore). Solo conteggi; `numeri()` controlla sul server. Limiti del piano gratuito in `LIMITI`.
 - Avviso al creatore (versione 32, richiesta dell'utente): `controllaNumeri` ogni ora ad app aperta, riga arancione nella Home e avviso a 300, 400 e poi ogni 100 account, o con lo spazio oltre il 70%; sparisce quando apre "Numeri dell'app" (`meta().visti`, per dispositivo).
+- Playgroup (versione 35, `supabase/04-gruppi.sql`, tabelle `privato.gruppi` e `privato.membri`): gruppi privati, si entra solo su invito e solo rispondendo di sì. Tre strade: link o QR con `&gruppo=CODICE` (scelta "Vuoi invitarlo anche in un playgroup?" in `mostraQR`, variabile `qrG`; in attesa nel browser in `grimorio_gruppo`), pagina di un amico > "Invita in un playgroup" (`invitaIn`), pagina del gruppo (`paginaG`). La domanda (`chiediGruppo`) si apre da sola una volta per invito, poi resta in Amici e in Groups. Responsabile = chi è dentro da più tempo (`capo_gruppo`): rinomina, toglie, elimina; chi è stato tolto non rientra con il link. Essere nello stesso gruppo mostra solo i nickname: per carte e scambi serve l'amicizia. Come "Pubblica", finché il file non è eseguito sul server l'app non mostra niente (`grOk`) e si accende da sola. Il vecchio campo di testo `geo.playgroup` è nascosto quando i playgroup sono attivi. I nomi scritti dalle persone vanno in `data-nt`, così il dizionario inglese non li traduce.
 - Non ci sono: notifiche ad app chiusa, chat, recensioni, ricerca per zona.
 
 ## Aggiornamento automatico (versione 33)
