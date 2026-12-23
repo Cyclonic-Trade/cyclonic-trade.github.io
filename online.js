@@ -18,7 +18,7 @@ window.installaApp=async()=>{
 };
 
 if(SB.url){
-const KM='grimorio_on',KI='grimorio_invito';
+const KM='grimorio_on',KI='grimorio_invito',KG='grimorio_gruppo'; // KG = invito a un playgroup in attesa: codice del gruppo.codice dell'amico
 const meta=()=>{try{return JSON.parse(localStorage.getItem(KM))||{}}catch(e){return{}}};
 const setMeta=o=>{const m={...meta(),...o};try{localStorage.setItem(KM,JSON.stringify(m))}catch(e){}return m};
 const dentro=()=>!!meta().sess;
@@ -60,6 +60,9 @@ const MESS={RETE:['Nessuna connessione. Riprova tra poco.','No connection. Try a
   NICK:['Il nickname deve avere da 2 a 30 caratteri.','The nickname must be 2 to 30 characters.'],NICK_PRESO:['Questo nickname è già usato.','This nickname is taken.'],
   invalid_credentials:['Email o password sbagliata.','Wrong email or password.'],CODICE:['Nessun giocatore con questo codice.','No player has this code.'],TU_STESSO:['Questo è il tuo codice.','This is your own code.'],
   NON_AMICI:['Non siete più amici nell\'app.','You are no longer friends in the app.'],CAMBIATO:['La proposta è cambiata nel frattempo: riaprila.','The offer changed in the meantime: open it again.'],
+  GRUPPO:['Il playgroup è cambiato: riaprilo.','The playgroup changed: open it again.'],NOME_GRUPPO:['Il nome deve avere da 2 a 40 caratteri.','The name must be 2 to 40 characters.'],
+  INVITO_GRUPPO:['L\'invito al playgroup non è più valido. Chiedine uno nuovo.','This playgroup invite is no longer valid. Ask for a new one.'],GRUPPO_PIENO:['Il playgroup è pieno (200 persone).','The playgroup is full (200 people).'],
+  TROPPI_GRUPPI:['Sei già in 50 playgroup.','You are already in 50 playgroups.'],TOLTO:['È stato tolto da questo playgroup: può invitarlo di nuovo solo il responsabile.','They were removed from this playgroup: only its owner can invite them again.'],
   LISTA:['Aggiungi almeno una carta (al massimo 300 per parte).','Add at least one card (300 per side at most).'],over_request_rate_limit:['Troppi tentativi: aspetta un minuto.','Too many attempts: wait a minute.']};
 const spiega=e=>L(...(MESS[e.codice]||['Qualcosa non ha funzionato. Riprova.','Something went wrong. Try again.']));
 
@@ -186,7 +189,7 @@ async function applica(){
 }
 
 // ---------- giro di aggiornamento ----------
-const daFare=()=>st?{scambi:st.scambi.filter(s=>s.stato==='proposta'&&s.turno===uid()||s.stato==='accettata'&&!lati(s).conf).length,amici:st.amici.filter(a=>a.stato==='attesa'&&!a.mia).length}:{scambi:0,amici:0};
+const daFare=()=>st?{scambi:st.scambi.filter(s=>s.stato==='proposta'&&s.turno===uid()||s.stato==='accettata'&&!lati(s).conf).length,amici:st.amici.filter(a=>a.stato==='attesa'&&!a.mia).length,gruppi:inviti().length}:{scambi:0,amici:0,gruppi:0};
 function novita(prima){
   if(!prima)return;
   const v=new Map(prima.scambi.map(s=>[s.id,s]));
@@ -208,6 +211,7 @@ function giro(){
     try{
       const chi=meta().uid,prima=st,s=await rpc('stato');if(meta().uid!==chi)return;
       cambia=JSON.stringify(s)!==JSON.stringify(prima)||!!errore;st=s;errore='';novita(prima);controllaCapo().then(controllaNumeri).catch(()=>{});
+      if(await leggiGruppi())cambia=true;
       await sincronizza();
       if(await vetrine())cambia=true;
       if(!fermo){await applica();await pubblica()}
@@ -215,6 +219,7 @@ function giro(){
     }catch(e){if(e instanceof Errore){if(errore!==e.codice)cambia=true;errore=e.codice}else{console.error(e);errore='SERVER'}}
     finally{inCorso=false}
     if(cambia)ridisegna();
+    chiediGruppo();
     if(ancora){ancora=false;setTimeout(giro,300)}
   })();
 }
@@ -230,7 +235,7 @@ addEventListener('storage',e=>{
 });
 function ridisegna(tutto){
   barra();
-  if(add.open&&add.querySelector('[data-vivo]'))({amici:mostraAmici,account}[add.querySelector('[data-vivo]').dataset.vivo])?.();
+  if(add.open&&add.querySelector('[data-vivo]'))({amici:mostraAmici,account,gruppo:()=>paginaG(gAperto)}[add.querySelector('[data-vivo]').dataset.vivo])?.();
   if(document.activeElement?.matches?.('input,textarea')||typeof sel!=='undefined'&&sel)return;
   if(tutto||cur==='#'&&ti===null||cur==='%'||!cur&&!$('cerca').value||cur.startsWith('Wish List')){const y=scrollY;menu(cur,true);scrollTo(0,y)}
 }
@@ -241,7 +246,7 @@ const invito=()=>localStorage.getItem(KI)||'';
 function account(nuovo){
   if(dentro())return mioAccount();
   const c=invito();nuovo=nuovo===true||nuovo===undefined&&!!c;
-  apri(`<h2>${nuovo?L('Crea il tuo account','Create your account'):L('Accedi','Sign in')}</h2>${nuovo&&c?`<p>${L('Sei stato invitato. Crea l\'account e chi ti ha invitato riceve la tua richiesta di amicizia.','You have been invited. Create your account and the person who invited you gets your friend request.')}</p>`:''}<form id="onf" class="f1">`+
+  apri(`<h2>${nuovo?L('Crea il tuo account','Create your account'):L('Accedi','Sign in')}</h2>${nuovo&&c?`<p>${localStorage.getItem(KG)?L('C\'è anche l\'invito a un playgroup: decidi appena entri. ','There is also a playgroup invite: you decide once you are in. '):''}${L('Sei stato invitato. Crea l\'account e chi ti ha invitato riceve la tua richiesta di amicizia.','You have been invited. Create your account and the person who invited you gets your friend request.')}</p>`:''}<form id="onf" class="f1">`+
     (nuovo?campo('on_c',L('Codice invito (di un amico)','Invite code (from a friend)'),`value="${esc(c)}" maxlength="8" autocapitalize="characters" autocomplete="off" required`)+campo('on_n','Nickname',`value="${esc(db.nick||'')}" minlength="2" maxlength="30" autocomplete="nickname" required`):'')+
     campo('on_e','Email','type="email" autocomplete="email" required')+campo('on_p','Password',`type="password" minlength="8" maxlength="72" autocomplete="${nuovo?'new':'current'}-password" required`)+
     (nuovo?`<label style="flex-direction:row;align-items:flex-start;gap:10px;margin:10px 0"><input type="checkbox" id="on_ok" required style="width:22px;height:22px;flex:none"><span>${L('Ho almeno 16 anni. Email, nickname e collezione vengono salvati online; all\'inizio solo i miei amici vedono nickname, carte che offro e Wish List. Posso cancellare tutto quando voglio.','I am at least 16. Email, nickname and collection are saved online; at first only my friends see my nickname, the cards I offer and my Wish List. I can delete everything at any time.')}</span></label>`:'')+
@@ -251,12 +256,12 @@ function account(nuovo){
     try{
       if(nuovo)await http('/functions/v1/registra',{email,password,nick:$('on_n').value.trim(),codice:$('on_c').value.trim().toUpperCase()});
       const j=await http('/auth/v1/token?grant_type=password',{email,password}),v=meta();
-      setMeta(v.uid===j.user.id?{sess:sessione(j)}:{sess:sessione(j),uid:j.user.id,ultimo:v.uid,rev:undefined,sig:undefined,vsig:undefined,scelto:undefined});
+      setMeta(v.uid===j.user.id?{sess:sessione(j)}:{sess:sessione(j),uid:j.user.id,ultimo:v.uid,rev:undefined,sig:undefined,vsig:undefined,scelto:undefined,gvisti:undefined});
       if(nuovo)localStorage.removeItem(KI);
-      fermo=null;st=null;amici_.clear();pubblici_.clear();tPub=0;add.close();await giro();
+      fermo=null;st=null;gr=null;amici_.clear();pubblici_.clear();tPub=0;add.close();await giro();
       if(st){db.nick=st.io.nick;save()}
       if(!nuovo&&invito())await chiedi_(invito());
-      menu(cur,true);if(nuovo&&!fermo)benvenuto();else if(!fermo)avviso_(L('Accesso fatto.','Signed in.'));
+      menu(cur,true);if(nuovo&&!fermo){if(add.open&&add.querySelector('[data-inv]'))dopoInvito=benvenuto;else benvenuto()}else if(!fermo)avviso_(L('Accesso fatto.','Signed in.'));
     }catch(x){if(m.isConnected){m.textContent=spiega(x);b.disabled=false}else avviso_(spiega(x))}
   };
 }
@@ -309,13 +314,15 @@ async function numeri(){
 }
 
 // ---------- QR e amicizie ----------
-const link=()=>BASE+'?amico='+st.io.codice;
+let qrG=''; // playgroup scelto per il link e il QR ('' = nessuno)
+const link=()=>{const g=mieiG().find(g=>g.id===qrG);return BASE+'?amico='+st.io.codice+(g?'&gruppo='+g.codice:'')};
 async function mostraQR(){
   if(!dentro())return account();
   if(!st)return avviso_(statoSync());
   if(!window.qrcode)try{await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='qr.js';s.onload=ok;s.onerror=ko;document.head.append(s)})}catch(e){}
   let img='';if(window.qrcode){const q=qrcode(0,'M');q.addData(link());q.make();img=q.createSvgTag({cellSize:4,margin:16,scalable:true})}
-  apri(`<h2>${L('Il mio QR','My QR code')}</h2><p>${L('Il tuo amico lo inquadra con la fotocamera del telefono: si apre l\'app, crea l\'account e ti arriva la sua richiesta.','Your friend points their phone camera at it: the app opens, they create an account and you get their request.')}</p><div class="qrb">${img}</div><p style="text-align:center">${L('oppure il codice','or the code')} <b class="cod">${esc(st.io.codice)}</b></p><div class="duebtn"><button class="oro" data-on="manda">${L('Manda il link','Send the link')}</button></div>`+
+  const g=mieiG().find(g=>g.id===qrG),ch=(id,n)=>`<button class="chip ${(g?.id||'')===id?'on':''}" data-on="qrg" data-id="${id}" aria-pressed="${(g?.id||'')===id}">${n}</button>`;
+  apri(`<h2>${L('Il mio QR','My QR code')}</h2><p>${L('Il tuo amico lo inquadra con la fotocamera del telefono: si apre l\'app, crea l\'account e ti arriva la sua richiesta.','Your friend points their phone camera at it: the app opens, they create an account and you get their request.')}</p>${grOk()?`<h3>${L('Vuoi invitarlo anche in un playgroup?','Invite them to a playgroup too?')}</h3><div class="chips gch">${ch('',L('No','No'))}${mieiG().map(x=>ch(x.id,nomeG(x))).join('')}<button class="chip" data-on="qrnuovo">+ ${L('Nuovo playgroup','New playgroup')}</button></div>${g?`<p class="mute">${L('Chi apre questo link o inquadra questo QR si vede chiedere se vuole entrare in','Anyone who opens this link or scans this QR is asked if they want to join')} <b>${nomeG(g)}</b>.</p>`:''}`:''}<div class="duebtn"><button class="oro" data-on="manda">${L('Manda il link','Send the link')}</button></div><div class="qrb">${img}</div>${g?'':`<p style="text-align:center">${L('oppure il codice','or the code')} <b class="cod">${esc(st.io.codice)}</b></p>`}`+
     voceOn('leggi',L('Aggiungi un amico','Add a friend'),ico.persone,L('Inquadra il suo QR o scrivi il suo codice','Scan their QR or type their code'))+`<p><button data-on="ncod">${L('Cambia codice','Change code')}</button> <span class="mute">${L('Il vecchio QR smette di funzionare.','The old QR stops working.')}</span></p>`);
 }
 async function chiedi_(c){
@@ -325,6 +332,8 @@ async function chiedi_(c){
   }catch(e){if(e.codice==='CODICE'||e.codice==='TU_STESSO')localStorage.removeItem(KI);avviso_(spiega(e));return false}
 }
 const codiceDa=t=>{const m=String(t).match(/[?&]amico=([A-Za-z0-9]{8})\b/)||String(t).trim().match(/^([A-Za-z0-9]{8})$/);return m?m[1].toUpperCase():''};
+const gruppoDa=t=>{const a=codiceDa(t),m=a&&String(t).match(/[?&]gruppo=([A-Za-z0-9]{8})\b/);return m?m[1].toUpperCase()+'.'+a:''};
+const tieniG=t=>{const g=gruppoDa(t);if(g)localStorage.setItem(KG,g)};
 function leggiQR(){
   let flusso=null,vivo=true;
   apri(`<h2>${L('Aggiungi un amico','Add a friend')}</h2>${window.BarcodeDetector?`<video id="onv" playsinline muted style="width:100%;border-radius:12px;background:#000;min-height:180px"></video><p class="mute" id="onvm">${L('Inquadra il suo QR','Point at their QR code')}</p>`:`<p>${L('Inquadra il suo QR con la fotocamera del telefono, oppure scrivi il suo codice.','Point your phone camera at their QR code, or type their code.')}</p>`}<form id="onk"><p style="display:flex;gap:8px"><input id="onkc" maxlength="8" placeholder="${L('Codice di 8 caratteri','8-character code')}" autocapitalize="characters" autocomplete="off" style="flex:1;min-width:0"><button class="oro" style="width:auto">OK</button></p></form>`);
@@ -340,8 +349,8 @@ function leggiQR(){
       v.srcObject=flusso;await v.play();
       while(vivo){
         if(!v.isConnected||!add.open)return fine();
-        const c=codiceDa((await det.detect(v).catch(()=>[]))[0]?.rawValue||'');
-        if(c){fine();if(await chiedi_(c))mostraAmici();return}
+        const t=(await det.detect(v).catch(()=>[]))[0]?.rawValue||'',c=codiceDa(t);
+        if(c){fine();tieniG(t);if(await chiedi_(c))mostraAmici();return}
         await wait(250);
       }
     }catch(e){fine();if($('onvm'))$('onvm').textContent=L('Fotocamera non disponibile: scrivi il codice qui sotto.','Camera not available: type the code below.')}
@@ -351,13 +360,106 @@ const faccia=n=>`<span class="avatar" style="width:44px;height:44px;font-size:19
 let cercaAm='';
 const rigaAmico=a=>`<button class="row" data-on="amico" data-id="${a.id}">${faccia(a.nick)}<span><b>${esc(a.nick)}</b><span class="mute">${a.binder.reduce((t,x)=>t+x.q,0)} ${L('carte offerte','cards offered')} · ${a.wish.length} ${L('cercate','wanted')}</span></span>›</button>`;
 const listaAmici=(q='')=>[...amici_.values()].filter(a=>norm(a.nick).includes(norm(q.trim()))).sort((a,b)=>a.nick.localeCompare(b.nick)).map(rigaAmico).join('')||`<p class="mute">${amici_.size?L('Nessun amico con questo nome.','No friend with this name.'):L('Ancora nessun amico. Fai inquadrare il tuo QR.','No friends yet. Let someone scan your QR code.')}</p>`;
-const richiesteHtml=()=>st.amici.filter(a=>a.stato==='attesa').map(a=>`<div class="blocco"><div class="prof">${faccia(a.nick)}<div><b>${esc(a.nick)}</b><span class="mute">${a.mia?L('Aspetti che accetti','Waiting for them to accept'):L('Vuole essere tuo amico','Wants to be your friend')}</span></div></div><div class="duebtn">${a.mia?'':`<button class="oro" data-on="si" data-id="${a.id}">${L('Accetta','Accept')}</button>`}<button data-on="togli" data-id="${a.id}">${a.mia?L('Annulla la richiesta','Cancel request'):L('Rifiuta','Decline')}</button></div></div>`).join('');
+const richiesteHtml=()=>inviti().map(invitoHtml).join('')+st.amici.filter(a=>a.stato==='attesa').map(a=>`<div class="blocco"><div class="prof">${faccia(a.nick)}<div><b>${esc(a.nick)}</b><span class="mute">${a.mia?L('Aspetti che accetti','Waiting for them to accept'):L('Vuole essere tuo amico','Wants to be your friend')}</span></div></div><div class="duebtn">${a.mia?'':`<button class="oro" data-on="si" data-id="${a.id}">${L('Accetta','Accept')}</button>`}<button data-on="togli" data-id="${a.id}">${a.mia?L('Annulla la richiesta','Cancel request'):L('Rifiuta','Decline')}</button></div></div>`).join('');
 const duoAmici=()=>`<div class="duebtn"><button class="oro" data-on="qr">${L('Il mio QR','My QR code')}</button><button data-on="leggi">${L('Aggiungi un amico','Add a friend')}</button></div>`;
 function amiciHtml(){
   if(!st)return `<p class="mute">${statoSync()}</p>`;
-  const r=richiesteHtml();return r+(amici_.size||!r?listaAmici():'')+duoAmici();
+  const r=richiesteHtml();return r+(amici_.size||!r?listaAmici():'')+duoAmici()+voceG();
 }
 function mostraAmici(){apri(`<div data-vivo="amici"></div><h2>${L('Amici','Friends')}</h2>`+amiciHtml())}
+
+// ---------- playgroup (versione 35, supabase/04-gruppi.sql) ----------
+// Si entra solo su invito e solo dicendo di sì. Finché il server non ha l'aggiornamento, l'app non mostra niente di tutto questo.
+let gr=null,tGr=0,nGr=0,gAperto='',dopoInvito=null;const annunciati=new Set();
+const grOk=()=>meta().gr===true;
+const mieiG=()=>(gr||[]).filter(g=>g.stato==='dentro'),inviti=()=>(gr||[]).filter(g=>g.stato==='invitato');
+const nomeG=g=>`<bdi data-nt>${esc(g.nome)}</bdi>`; // data-nt: il dizionario inglese non tocca i nomi scritti dalle persone
+const personeG=n=>n+' '+(n===1?L('persona','person'):L('persone','people'));
+const leggiG=l=>arr(l).filter(buono).map(g=>({id:g.id,nome:str(g.nome,40),stato:g.stato==='dentro'?'dentro':'invitato',da:str(g.da,30),n:num(g.n),codice:/^[A-Z0-9]{8}$/.test(g.codice)?g.codice:'',capo:g.capo,membri:arr(g.membri).filter(buono).map(m=>({id:m.id,nick:str(m.nick,30),stato:m.stato==='dentro'?'dentro':'invitato'}))}));
+async function leggiGruppi(){
+  if(!grOk()&&Date.now()-tGr<300000)return false;tGr=Date.now();
+  const n=nGr;let l;try{l=await rpc('gruppi')}catch(e){if(e.stato!==404)throw e;return false}
+  if(!dentro())return false;
+  if(!grOk())setMeta({gr:true});
+  if(await apriInvitoG())l=await rpc('gruppi');
+  if(n!==nGr)return false; // nel frattempo un comando ha già riletto l'elenco
+  const prima=gr;gr=leggiG(l);
+  for(const g of prima?mieiG():[]){const p=prima.find(x=>x.id===g.id);if(p?.stato!=='dentro')continue;
+    const m=g.membri.find(m=>m.stato==='dentro'&&m.id!==uid()&&!p.membri.some(x=>x.id===m.id&&x.stato==='dentro'));
+    if(m)avviso_(L(`${m.nick} è entrato in ${g.nome}.`,`${m.nick} joined ${g.nome}.`))}
+  return JSON.stringify(prima)!==JSON.stringify(gr);
+}
+// invito arrivato da un link o da un QR: il server lo registra, poi l'app chiede se si vuole entrare
+async function apriInvitoG(){
+  const [c,a]=(localStorage.getItem(KG)||'').split('.');if(!c)return false;
+  const dopo=x=>setTimeout(()=>avviso_(x),invito()?4500:0); // con un'amicizia in arrivo, prima si legge quell'avviso
+  try{
+    const r=await rpc('apri_invito_gruppo',{p_codice:c,p_amico:a||null});localStorage.removeItem(KG);
+    if(r.stato==='dentro')dopo(L(`Sei già nel gruppo ${r.nome}.`,`You are already in the group ${r.nome}.`));else visto(r.id,false);
+    return true;
+  }catch(e){if(!['INVITO_GRUPPO','GRUPPO_PIENO'].includes(e.codice))throw e;localStorage.removeItem(KG);dopo(spiega(e));return false}
+}
+const visto=(id,si)=>{const v=arr(meta().gvisti).filter(x=>x!==id);setMeta({gvisti:si?[...v,id].slice(-100):v})};
+// la domanda si apre da sola una volta per invito; poi resta tra le richieste, in Amici e in Groups
+function chiediGruppo(){
+  const g=dentro()&&!fermo&&inviti().find(g=>!arr(meta().gvisti).includes(g.id));if(!g)return;
+  if(document.querySelector('dialog[open]')||document.activeElement?.matches?.('input,textarea,select')||typeof sel!=='undefined'&&sel||micAttivo){
+    if(!annunciati.has(g.id)){annunciati.add(g.id);avviso_(testoInvito(g))}return}
+  visto(g.id,true);dopoInvito=null;
+  apri(`<div data-inv></div><h2>${L('Vuoi entrare nel gruppo','Do you want to join the group')} ${nomeG(g)}?</h2><p>${g.da?L(`Ti ha invitato ${esc(g.da)}.`,`${esc(g.da)} invited you.`)+' ':''}${personeG(g.n)} ${L('nel gruppo.','in the group.')}</p><p class="mute">${L('Chi è nel gruppo vede il tuo nickname. Le tue carte le vede solo chi può già vederle.','Group members see your nickname. Your cards stay visible only to people who can already see them.')}</p><div class="duebtn"><button class="oro" data-on="gsi" data-id="${g.id}">${L('Entra','Join')}</button><button data-on="gno" data-id="${g.id}">${L('Rifiuta','Decline')}</button></div><p><button data-on="gdopo">${L('Decido dopo','Decide later')}</button></p>`);
+}
+const testoInvito=g=>g.da?L(`${g.da} ti invita nel gruppo ${g.nome}.`,`${g.da} invites you to the group ${g.nome}.`):L(`Sei invitato nel gruppo ${g.nome}.`,`You are invited to the group ${g.nome}.`);
+const invitoHtml=g=>`<div class="blocco"><div class="prof">${faccia(g.nome)}<div><b>${nomeG(g)}</b><span class="mute">Playgroup · ${g.da?L(`Ti invita ${esc(g.da)}`,`${esc(g.da)} invites you`)+' · ':''}${personeG(g.n)}</span></div></div><div class="duebtn"><button class="oro" data-on="gsi" data-id="${g.id}">${L('Entra','Join')}</button><button data-on="gno" data-id="${g.id}">${L('Rifiuta','Decline')}</button></div></div>`;
+const chiudiInvito=()=>{if(add.querySelector('[data-inv]')){add.close();const f=dopoInvito;dopoInvito=null;f?.();return true}return false};
+// dopo ogni comando si rilegge l'elenco dal server
+async function comandoG(f,arg){
+  nGr++;
+  try{const r=await rpc(f,arg);nGr++;gr=leggiG(await rpc('gruppi'));ridisegna();return{r}}
+  catch(e){avviso_(spiega(e));try{gr=leggiG(await rpc('gruppi'));ridisegna()}catch(x){}return null}
+}
+async function rispondiG(id,si){
+  const g=inviti().find(g=>g.id===id),o=await comandoG('rispondi_gruppo',{p_gruppo:id,p_si:si});visto(id,false);
+  const seguito=!!dopoInvito;
+  if(!chiudiInvito()&&!o)return;
+  if(o&&si){avviso_(L(`Sei entrato nel gruppo ${g?.nome||''}.`,`You joined the group ${g?.nome||''}.`));if(!seguito)paginaG(id)}
+}
+function nuovoG(poi,indietro){
+  apri(`<h2>${L('Nuovo playgroup','New playgroup')}</h2><form id="ngf"><label>${L('Nome del gruppo','Group name')}<input id="ngn" minlength="2" maxlength="40" required autocomplete="off" placeholder="${L('es. Playgroup Padova','e.g. Playgroup Padova')}" style="width:100%"></label><div class="duebtn"><button class="oro">${L('Crea','Create')}</button></div></form>`);
+  $('ngn').focus();
+  $('ngf').onsubmit=async e=>{e.preventDefault();const b=$('ngf').querySelector('.oro');b.disabled=true;const o=await comandoG('crea_gruppo',{p_nome:$('ngn').value.trim()});if(o)poi(o.r);else b.disabled=false};
+}
+const rigaG=g=>`<button class="row" data-on="gapri" data-id="${g.id}">${faccia(g.nome)}<span><b>${nomeG(g)}</b><span class="mute">${personeG(g.n)}</span></span>›</button>`;
+const voceG=()=>grOk()?voceOn('gelenco','Playgroup',ico.persone,mieiG().length?L('I tuoi gruppi','Your groups')+': '+mieiG().length:L('Crea un gruppo e invita gli amici','Create a group and invite your friends')):'';
+function paginaG(id){
+  const g=mieiG().find(g=>g.id===id);if(!g){if(add.open)add.close();return}
+  gAperto=id;const capo=g.capo===uid();
+  const riga=m=>{
+    const a=st?.amici.find(a=>a.id===m.id),io=m.id===uid();
+    const nota=[io?L('tu','you'):'',m.id===g.capo?L('responsabile','owner'):'',m.stato==='invitato'?L('non ha ancora risposto','has not answered yet'):''].filter(Boolean).join(' · ');
+    const chi_=`${faccia(m.nick)}<span><b><bdi data-nt>${esc(m.nick)}</bdi></b>${nota?`<span class="mute">${nota}</span>`:''}</span>`;
+    return `<div class="gm">${amici_.has(m.id)?`<button class="gmc" data-on="amico" data-id="${m.id}">${chi_}</button>`:`<div class="gmc">${chi_}</div>`}${!io&&m.stato==='dentro'&&a?.stato!=='amici'?a?.mia===false?`<button data-on="si" data-id="${m.id}">${L('Accetta l\'amicizia','Accept friend')}</button>`:`<button data-on="gamicizia" data-id="${m.id}" ${a?'disabled':''}>${a?L('Richiesta inviata','Request sent'):L('Aggiungi amico','Add friend')}</button>`:''}${capo&&!io?`<button class="no" data-on="gtogli" data-id="${m.id}">${L('Togli','Remove')}</button>`:''}</div>`};
+  const y=add.open&&add.querySelector('[data-vivo=gruppo]')?add.scrollTop:0;
+  apri(`<div data-vivo="gruppo"></div><h2>${nomeG(g)}</h2><p class="mute">${personeG(g.n)}</p><div class="duebtn"><button class="oro" data-on="gamici">${L('Invita un amico','Invite a friend')}</button><button data-on="gqr">${L('Link e QR del gruppo','Group link and QR')}</button></div><div style="margin-top:12px">${g.membri.map(riga).join('')}</div><p class="mute">${L('Per vedere le carte e scambiare serve l\'amicizia.','You need to be friends to see cards and trade.')}</p><p class="gfine">${capo?`<button data-on="gnome">${L('Cambia nome','Rename')}</button>`:''}<button data-on="gesci">${L('Esci dal gruppo','Leave group')}</button>${capo?`<button class="no" data-on="gelimina">${L('Elimina il gruppo','Delete group')}</button>`:''}</p>`);
+  add.scrollTop=y;
+}
+const statoIn=(g,id)=>g.membri.find(m=>m.id===id)?.stato;
+const rigaInvito=(az,g,id,testo)=>{const s=statoIn(g,id);return `<button class="row" data-on="${az}" data-g="${g.id}" data-id="${id}" ${s?'disabled':''}>${testo}${s?`<span class="mute gst">${s==='dentro'?L('è già nel gruppo','already in the group'):L('invitato','invited')}</span>`:'<b class="gst">+</b>'}</button>`};
+// dalla pagina di un amico: in un gruppo nuovo o in uno che c'è già
+function invitaIn(id){
+  const a=amici_.get(id);if(!a)return;const l=mieiG();
+  apri(`<h2>${L(`Invita ${esc(a.nick)} in un playgroup`,`Invite ${esc(a.nick)} to a playgroup`)}</h2>`+voceOn('gnuovoper',L('Crea un nuovo playgroup','Create a new playgroup'),ico.persone,'',`data-id="${id}"`)+
+    (l.length?`<h3>${L('Aggiungi a uno esistente','Add to an existing one')}</h3>`+l.map(g=>rigaInvito('ginvita',g,id,`${faccia(g.nome)}<span><b>${nomeG(g)}</b><span class="mute">${personeG(g.n)}</span></span>`)).join(''):''));
+}
+function amiciPerG(){
+  const g=mieiG().find(g=>g.id===gAperto);if(!g)return;const l=[...amici_.values()].sort((a,b)=>a.nick.localeCompare(b.nick));
+  apri(`<h2>${L('Invita in','Invite to')} ${nomeG(g)}</h2>`+(l.map(a=>rigaInvito('ginvita2',g,a.id,`${faccia(a.nick)}<span><b><bdi data-nt>${esc(a.nick)}</bdi></b></span>`)).join('')||`<p class="mute">${L('Ancora nessun amico nell\'app: manda il link del gruppo.','No friends in the app yet: send the group link.')}</p>`)+`<div class="duebtn"><button data-on="gapri" data-id="${g.id}">${L('Torna al gruppo','Back to the group')}</button><button data-on="gqr">${L('Link e QR del gruppo','Group link and QR')}</button></div>`);
+}
+async function invitaG(g,id){
+  const n=amici_.get(id)?.nick||'',o=await comandoG('invita_gruppo',{p_gruppo:g,p_id:id});
+  if(o)avviso_(o.r==='dentro'?L(`${n} è già nel gruppo.`,`${n} is already in the group.`):L(`Invito mandato a ${n}: deve solo accettare.`,`Invite sent to ${n}: they just need to accept.`));
+  return!!o;
+}
+const gCorr=()=>mieiG().find(g=>g.id===gAperto);
 
 // ---------- pagina di un amico ----------
 const foto=id=>`https://cards.scryfall.io/small/front/${id[0]}/${id[1]}/${id}.jpg`;
@@ -369,7 +471,7 @@ function paginaAmico(id,tab='offre'){
   const attesa=st.amici.some(x=>x.id===id);
   const w=mioProfilo().wish,mie=mioProfilo().binder;
   const l=(tab==='offre'?a.binder.map(x=>({...x,ok:w.some(y=>vuole(y,x))})):a.wish.map(x=>({...x,ok:mie.some(y=>vuole(x,y))}))).sort((x,y)=>y.ok-x.ok||y.eur-x.eur);
-  apri(`<div class="prof">${faccia(a.nick)}<h2 style="margin:0">${esc(a.nick)}</h2></div><div class="duebtn">${a.amico?`<button class="oro" data-on="nuova" data-id="${id}">${L('Proponi uno scambio','Propose a trade')}</button>`:`<button class="oro" data-on="chiedia" data-id="${id}" ${attesa?'disabled':''}>${attesa?L('Richiesta in attesa','Request pending'):L('Chiedi l\'amicizia per scambiare','Ask to be friends to trade')}</button>`}</div><div class="tabs" style="margin-top:12px"><button class="chip ${tab==='offre'?'on':''}" data-on="amico" data-id="${id}">${L('Offre','Offers')} (${a.binder.reduce((t,x)=>t+x.q,0)})</button><button class="chip ${tab==='offre'?'':'on'}" data-on="amicow" data-id="${id}">${L('Cerca','Wants')} (${a.wish.length})</button></div>`+
+  apri(`<div class="prof">${faccia(a.nick)}<h2 style="margin:0">${esc(a.nick)}</h2></div><div class="duebtn">${a.amico?`<button class="oro" data-on="nuova" data-id="${id}">${L('Proponi uno scambio','Propose a trade')}</button>`:`<button class="oro" data-on="chiedia" data-id="${id}" ${attesa?'disabled':''}>${attesa?L('Richiesta in attesa','Request pending'):L('Chiedi l\'amicizia per scambiare','Ask to be friends to trade')}</button>`}</div>${a.amico&&grOk()?`<div class="duebtn"><button data-on="ginvitain" data-id="${id}">${L('Invita in un playgroup','Invite to a playgroup')}</button></div>`:''}<div class="tabs" style="margin-top:12px"><button class="chip ${tab==='offre'?'on':''}" data-on="amico" data-id="${id}">${L('Offre','Offers')} (${a.binder.reduce((t,x)=>t+x.q,0)})</button><button class="chip ${tab==='offre'?'':'on'}" data-on="amicow" data-id="${id}">${L('Cerca','Wants')} (${a.wish.length})</button></div>`+
     (tab==='offre'?a.mazzi.map(m=>`<div class="dk"><span><b>${L('Mazzo','Deck')}: ${esc(m.nome)}</b><span class="mute">${m.n} ${L('carte','cards')} · ${L(...MKT[m.av])}</span></span><span class="dkp">${fv(m.pz)}</span></div>`).join(''):'')+
     `<input id="onq" placeholder="${L('Filtra per nome','Filter by name')}" style="width:100%"><div id="onl"></div>${a.amico?`<p><button data-on="togli" data-id="${id}" class="no">${L('Togli dagli amici','Remove friend')}</button></p>`:''}`);
   const disegna_=()=>{const q=norm($('onq').value),v=l.filter(x=>norm(x.name).includes(q));$('onl').innerHTML=v.slice(0,100).map(x=>cartaRiga(x,`<span class="dkp">${x.q>1?x.q+'× ':''}${x.eur?fv(x.eur):''}</span>`,(tab==='offre'?L(...MKT[x.av]):x.any?L('qualsiasi edizione','any printing'):L('solo questa versione','only this version')+(x.f===false?' · '+L('non foil','non-foil'):'')+(x.cmin?' · '+(x.cmin==='NM'?'NM':L('almeno ','at least ')+x.cmin):''))+(x.ok?` · <b class="cer">★ ${tab==='offre'?L('la cerchi','you want it'):L('ce l\'hai','you have it')}</b>`:''))).join('')+(v.length>100?`<p class="mute">${L(`Altre ${v.length-100}: filtra per nome.`,`${v.length-100} more: filter by name.`)}</p>`:'')||`<p class="mute">${L('Nessuna carta.','No cards.')}</p>`};
@@ -475,7 +577,7 @@ function conChi(){
 
 // ---------- pulsanti ----------
 const AZ={
-  account:()=>account(),accedi:()=>account(false),crea:()=>account(true),qr:mostraQR,amici:mostraAmici,leggi:leggiQR,inst:()=>installaApp(),scegli:scegli_,vis:()=>market(),conchi:conChi,
+  account:()=>account(),accedi:()=>account(false),crea:()=>account(true),qr:()=>{qrG='';return mostraQR()},amici:mostraAmici,leggi:leggiQR,inst:()=>installaApp(),scegli:scegli_,vis:()=>market(),conchi:conChi,
   mb:()=>{add.close();menu('Collezione');azione('mb')},vtb:()=>{add.close();menu('Trade binder')},vwl:()=>{add.close();menu('Wish List')},
   online:()=>{const f=fermo;fermo=null;add.close();adotta(f.o,f.rev);giro()},
   tengo:()=>{const f=fermo;fermo=null;add.close();f.altro?setMeta({scelto:1}):setMeta({rev:f.rev,sig:''});giro()},
@@ -486,12 +588,22 @@ const AZ={
   amicim:()=>{if(!dentro())return account();mtab='friends';menu('%')},
   chiedia:async d=>{try{const r=await rpc('chiedi_amicizia_a',{p_id:d.id});avviso_(r.stato==='amici'?L(`Tu e ${r.nick} siete amici.`,`You and ${r.nick} are friends.`):L(`Richiesta mandata a ${r.nick}.`,`Request sent to ${r.nick}.`));await giro();paginaAmico(d.id)}catch(e){avviso_(spiega(e))}},
   nick:async()=>{const n=prompt(L('Il tuo nickname','Your nickname'),st?.io.nick||'')?.trim();if(!n)return;try{await rpc('cambia_nick',{p_nick:n});db.nick=n;save();await giro();if(add.open)mioAccount()}catch(e){avviso_(e.codice in MESS?spiega(e):spiega({codice:'NICK'}))}},
-  esci:async()=>{if(!confirm(L('Uscire dall\'account?','Sign out?')))return;await giro();const s=meta().sess;setMeta({sess:null});st=null;fermo=null;amici_.clear();pubblici_.clear();tPub=0;if(s)http('/auth/v1/logout?scope=local',{},s.a).catch(()=>{});add.close();menu(cur,true)},
-  elimina:async()=>{if(!confirm(L('Eliminare l\'account? Spariscono dal server la collezione, gli amici e le proposte. Le carte restano su questo dispositivo.','Delete your account? Your collection, friends and offers are removed from the server. Your cards stay on this device.'))||!confirm(L('Sei sicuro? Non si può annullare.','Are you sure? This cannot be undone.')))return;try{await rpc('elimina_account');localStorage.removeItem(KM);st=null;fermo=null;amici_.clear();pubblici_.clear();tPub=0;add.close();menu('')}catch(e){avviso_(spiega(e))}},
+  esci:async()=>{if(!confirm(L('Uscire dall\'account?','Sign out?')))return;await giro();const s=meta().sess;setMeta({sess:null});st=null;fermo=null;gr=null;amici_.clear();pubblici_.clear();tPub=0;if(s)http('/auth/v1/logout?scope=local',{},s.a).catch(()=>{});add.close();menu(cur,true)},
+  elimina:async()=>{if(!confirm(L('Eliminare l\'account? Spariscono dal server la collezione, gli amici e le proposte. Le carte restano su questo dispositivo.','Delete your account? Your collection, friends and offers are removed from the server. Your cards stay on this device.'))||!confirm(L('Sei sicuro? Non si può annullare.','Are you sure? This cannot be undone.')))return;try{await rpc('elimina_account');localStorage.removeItem(KM);st=null;fermo=null;gr=null;amici_.clear();pubblici_.clear();tPub=0;add.close();menu('')}catch(e){avviso_(spiega(e))}},
   manda:async()=>{const t=L('Scambiamo le carte su Cyclonic Trade:','Let\'s trade cards on Cyclonic Trade:');try{if(navigator.share)await navigator.share({title:'Cyclonic Trade',text:t,url:link()});else{await navigator.clipboard.writeText(link());avviso_(L('Link copiato.','Link copied.'))}}catch(e){if(e.name!=='AbortError')prompt('Link',link())}},
   ncod:async()=>{if(!confirm(L('Cambiare codice? Il vecchio QR non funzionerà più.','Change your code? The old QR will stop working.')))return;try{st.io.codice=await rpc('cambia_codice');mostraQR()}catch(e){avviso_(spiega(e))}},
   si:async d=>{try{await rpc('accetta_amico',{p_id:d.id});await giro()}catch(e){avviso_(spiega(e));giro()}},
-  togli:async d=>{const a=st.amici.find(x=>x.id===d.id);if(a?.stato==='amici'&&!confirm(L(`Togliere ${a.nick} dagli amici? Le proposte aperte tra voi si annullano.`,`Remove ${a.nick} from your friends? Open offers between you are cancelled.`)))return;try{await rpc('togli_amico',{p_id:d.id});await giro();if(add.open)mostraAmici()}catch(e){avviso_(spiega(e))}},
+  togli:async d=>{const a=st.amici.find(x=>x.id===d.id);if(a?.stato==='amici'&&!confirm(L(`Togliere ${a.nick} dagli amici? Le proposte aperte tra voi si annullano.`,`Remove ${a.nick} from your friends? Open offers between you are cancelled.`)))return;try{await rpc('togli_amico',{p_id:d.id});await giro();if(add.open&&!add.querySelector('[data-vivo=gruppo]'))mostraAmici()}catch(e){avviso_(spiega(e))}},
+  qrg:d=>{qrG=d.id;return mostraQR()},qrnuovo:()=>nuovoG(id=>{qrG=id;mostraQR()}),
+  gsi:(d,b)=>{b.disabled=true;return rispondiG(d.id,true)},gno:(d,b)=>{b.disabled=true;return rispondiG(d.id,false)},gdopo:chiudiInvito,
+  gelenco:()=>{add.close();mtab='groups';menu('%')},gapri:d=>paginaG(d.id),gnuovo:()=>nuovoG(paginaG),gamici:amiciPerG,gqr:()=>{qrG=gAperto;return mostraQR()},
+  ginvitain:d=>invitaIn(d.id),gnuovoper:d=>nuovoG(async g=>{await invitaG(g,d.id);paginaG(g)}),
+  ginvita:async(d,b)=>{b.disabled=true;await invitaG(d.g,d.id);invitaIn(d.id)},ginvita2:async(d,b)=>{b.disabled=true;await invitaG(d.g,d.id);amiciPerG()},
+  gamicizia:async(d,b)=>{b.disabled=true;try{const r=await rpc('chiedi_amicizia_gruppo',{p_id:d.id});avviso_(r.stato==='amici'?L(`Tu e ${r.nick} siete amici.`,`You and ${r.nick} are friends.`):L(`Richiesta mandata a ${r.nick}.`,`Request sent to ${r.nick}.`));await giro();paginaG(gAperto)}catch(e){b.disabled=false;avviso_(spiega(e))}},
+  gtogli:d=>{const n=gCorr()?.membri.find(m=>m.id===d.id)?.nick;if(n&&confirm(L(`Togliere ${n} dal gruppo?`,`Remove ${n} from the group?`)))return comandoG('togli_dal_gruppo',{p_gruppo:gAperto,p_id:d.id})},
+  gnome:()=>{const n=prompt(L('Nome del gruppo','Group name'),gCorr()?.nome||'')?.trim();if(n)return comandoG('rinomina_gruppo',{p_gruppo:gAperto,p_nome:n})},
+  gesci:async()=>{const g=gCorr();if(g&&confirm(g.n===1?L(`Sei l'ultima persona: se esci, ${g.nome} viene eliminato. Uscire?`,`You are the last person: if you leave, ${g.nome} is deleted. Leave?`):L(`Uscire da ${g.nome}?`,`Leave ${g.nome}?`))&&await comandoG('togli_dal_gruppo',{p_gruppo:g.id,p_id:uid()}))add.close()},
+  gelimina:async()=>{const g=gCorr();if(g&&confirm(L(`Eliminare ${g.nome} per tutti?`,`Delete ${g.nome} for everyone?`))&&confirm(L('Sei sicuro? Non si può annullare.','Are you sure? This cannot be undone.'))&&await comandoG('elimina_gruppo',{p_gruppo:g.id}))add.close()},
   amico:d=>paginaAmico(d.id),amicow:d=>paginaAmico(d.id,'cerca'),nuova:d=>nuova(d.id),
   lato:d=>{bz.lato=d.l;$('bzq').value='';listaBz()},
   piu:d=>{const x=opzioni().find(([k])=>k===d.k)?.[1];if(x&&(x.n||0)<x.q&&bz[bz.lato].length<300)bz[bz.lato].push(aVoce(x));listaBz()},
@@ -512,8 +624,11 @@ window.ON={
   sezAmici(){
     if(!dentro())return this.striscia();if(!st)return `<p class="mute">${statoSync()}</p>`;
     const r=richiesteHtml();if(!amici_.size)cercaAm='';
-    return r+(amici_.size?`<input class="svm" id="amq" value="${esc(cercaAm)}" placeholder="${L('Cerca un amico per nome','Search a friend by name')}" autocomplete="off">`:'')+`<div id="aml">${amici_.size||!r?listaAmici(cercaAm):''}</div>`+duoAmici();
+    return r+(amici_.size?`<input class="svm" id="amq" value="${esc(cercaAm)}" placeholder="${L('Cerca un amico per nome','Search a friend by name')}" autocomplete="off">`:'')+`<div id="aml">${amici_.size||!r?listaAmici(cercaAm):''}</div>`+duoAmici()+voceG();
   },
+  // scheda Groups del Market
+  get conGruppi(){return dentro()&&grOk()},
+  sezGruppi:()=>!dentro()?window.ON.striscia():!grOk()?'':inviti().map(invitoHtml).join('')+`<section class="blocco"><div class="bt"><i>${ico.persone}</i><div><b>Playgroup</b><span class="mute">${L('Gruppi privati con i tuoi amici: si entra solo su invito','Private groups with your friends: invite only')}</span></div></div>${mieiG().map(rigaG).join('')||`<p class="mute">${L('Non sei ancora in nessun playgroup.','You are not in any playgroup yet.')}</p>`}<div class="duebtn"><button class="oro" data-on="gnuovo">${L('Nuovo playgroup','New playgroup')}</button></div></section>`,
   cercaAmico(q){cercaAm=q;return listaAmici(q)},
   get pubblico(){return pubOk()},
   privacyHtml(){
@@ -530,7 +645,7 @@ window.ON={
   chiHa:c=>[...amici_.values()].filter(a=>a.binder.some(x=>vuole(c,x))).map(a=>a.nick),
   esplora(q){const w=mioProfilo().wish;return[...amici_.values(),...pubblici_.values()].flatMap(a=>a.binder.map(x=>({...x,a,ok:w.some(y=>vuole(y,x))}))).filter(x=>norm(x.name).includes(norm(q))).sort((x,y)=>y.ok-x.ok||y.eur-x.eur).slice(0,100).map(x=>`<button class="esp" data-on="amico" data-id="${x.a.id}">${cartaRiga(x,`<span class="dkp">${x.q>1?x.q+'× ':''}${x.eur?fv(x.eur):''}</span>`,`<b>${esc(x.a.nick)}</b>${x.a.amico?'':' ('+L('pubblico','public')+')'} · ${L(...MKT[x.av])}`+(x.ok?` · <b class="cer">★ ${L('la cerchi','you want it')}</b>`:''))}</button>`).join('')||`<p class="mute">${L('Nessuna carta trovata.','No cards found.')}</p>`},
   // Home, sotto il titolo
-  pulsantiHome(){const r=daFare().amici;return `<div class="hbt"><button data-on="qr">${ico.qr}${L('Il mio QR','My QR code')}</button><button data-on="amicim">${ico.persone}${L('Amici','Friends')}${r?`<em aria-label="${r} ${L('richieste da accettare','requests to accept')}">${r}</em>`:''}</button></div>`},
+  pulsantiHome(){const f=daFare(),r=f.amici+f.gruppi;return `<div class="hbt"><button data-on="qr">${ico.qr}${L('Il mio QR','My QR code')}</button><button data-on="amicim">${ico.persone}${L('Amici','Friends')}${r?`<em aria-label="${r} ${L('richieste da accettare','requests to accept')}">${r}</em>`:''}</button></div>`},
   striscia(){
     if(!dentro())return `<button class="row" data-on="account"><i>${ico.persone}</i><span><b>${invito()?L('Accetta l\'invito','Accept the invite'):L('Scambia con gli amici','Trade with friends')}</b><span class="mute">${L('Crea l\'account o accedi','Create an account or sign in')}</span></span>›</button>`;
     const al=allarme();
@@ -541,7 +656,7 @@ window.ON={
 
 // ---------- avvio ----------
 const arrivo=codiceDa(location.search);
-if(arrivo){localStorage.setItem(KI,arrivo);history.replaceState(history.state,'',location.pathname)}
+if(arrivo){localStorage.setItem(KI,arrivo);tieniG(location.search);history.replaceState(history.state,'',location.pathname)}
 menu(cur,true);
 if(dentro())giro().then(()=>{if(invito()&&st)chiedi_(invito())});
 else if(arrivo)account(true);
