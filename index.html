@@ -414,6 +414,7 @@ html,body{overscroll-behavior-y:contain}
 .bspk{flex:none;width:34px;height:46px;display:grid;place-items:center;border:1px solid #E5B85C73;border-radius:3px;background:linear-gradient(#E5B85C40 0 5px,transparent 5px calc(100% - 5px),#E5B85C40 calc(100% - 5px)),linear-gradient(150deg,#2a2418,#121215)}
 .bsi{width:20px;height:20px;object-fit:contain;filter:invert(83%) sepia(30%) saturate(400%) hue-rotate(5deg)}
 .bser{padding:14px 16px}.brg{display:flex;align-items:center;gap:6px;margin-top:10px}.brg>button{min-width:44px;font-size:20px;padding:0}.brg .bnm{flex:1;min-width:0;text-align:left;background:none;border:0;font-size:15px}.bnm b,.bnm span{display:block}.bnm span{font-size:13px}.bq{min-width:32px;text-align:center;font-size:18px;color:#E5B85C}
+.bnm em{font:600 11px 'Inter',sans-serif;border:1px solid #E5B85C73;border-radius:8px;padding:1px 6px;color:#FFE2A0}.bnm em.ver{border-color:#F0A84B;color:#F0A84B}.brg .blk{background:none;border:0}.blk .i{width:22px;height:22px;opacity:.45}.blk.on .i{opacity:1}#bsp .f1n{margin:10px 0}.bfl{color:#E5B85C;text-decoration:underline}.bvl{color:#E5B85C}.due2{grid-template-columns:1fr 1fr}.due2 b{font-size:26px;color:#E5B85C}.tre3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tre3 label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:#c9c5bb}.tre3 input{width:100%;box-sizing:border-box}#bfil{margin-top:12px}#bfil summary{color:#E5B85C;padding:8px 0;cursor:pointer}#bsp .f2 .f1n{margin:0}#bsp .f1 label+label{margin-top:8px}#bsp .f2{align-items:end}#bsp select{min-width:0;max-width:100%}.bim p{margin:4px 0 8px;font-size:13px}
 .bpr small{display:block;margin-top:4px;font-size:13px;color:#E5B85C}
 .bback{display:flex;align-items:center;gap:6px;background:none;border:0;color:#E5B85C;padding:0}
 .btit h2{font:600 24px 'Cinzel',Georgia,serif;color:#FFE2A0;margin:0 0 6px}
@@ -454,7 +455,7 @@ html,body{overscroll-behavior-y:contain}
 <div id="bar"></div><div id="fab"><button id="piuF" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="bord" aria-label="Ordina"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m0 0l-3-3m3 3l3-3M16 20V4m0 0l-3 3m3-3l3 3"/></svg></button><button id="bgr" aria-label="Raggruppa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></button></div>
 <dialog id="dlg"></dialog><dialog id="tr"></dialog><dialog id="add"></dialog>
 <footer id="legale" class="mute" style="text-align:center;margin:24px 0 0;font-size:12px;line-height:1.5"><p>Dati, immagini e prezzi delle carte forniti da <a href="https://scryfall.com" target="_blank" rel="noopener" style="color:#e5b85c">Scryfall</a>. Cyclonic Trade non è prodotto né approvato da Scryfall.</p><p lang="en">Cyclonic Trade is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noopener" style="color:#e5b85c">Fan Content Policy</a>. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p></footer>
-<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 37</p>
+<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 38</p>
 <script>
 const $=id=>document.getElementById(id);
 let db={places:{},cards:{},rate:7.46};
@@ -2400,9 +2401,9 @@ fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols='+Object.keys(VALU
     db.rate=d.rates.DKK;db.rates={...db.rates,...d.rates};$('cambio').value=db.rate;save();draw();
   }).catch(()=>{});
 </script>
-<script src="online.js?v=37"></script>
-<script src="buste.js?v=37"></script>
-<script src="aggiorna.js?v=37"></script>
-<script src="trasloco.js?v=37"></script>
+<script src="online.js?v=38"></script>
+<script src="buste.js?v=38"></script>
+<script src="aggiorna.js?v=38"></script>
+<script src="trasloco.js?v=38"></script>
 </body>
 </html>

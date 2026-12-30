@@ -1,0 +1,19 @@
+name: Prezzi delle buste
+on:
+  schedule:
+    - cron: '20 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prezzi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 strumenti/prezzi.py
+      - run: |
+          git diff --quiet -- prezzi-buste.json && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Prezzi delle buste aggiornati' -- prezzi-buste.json
+          git push
