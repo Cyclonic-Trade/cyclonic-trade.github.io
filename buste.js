@@ -24,6 +24,13 @@ m19|Core Set 2019|2018||kb
 m20|Core Set 2020|2019||kt
 m21|Core Set 2021|2020||ks
 fdn|Foundations|2024||kt
+arn|Arabian Nights|1993||vy|8
+atq|Antiquities|1994|Dominaria|va|8
+leg|Legends|1994|Dominaria|vh
+drk|The Dark|1994|Dominaria|vo|8
+p02|Portal Second Age|1998|Dominaria|vk
+ptk|Portal Three Kingdoms|1999||vhk|10
+dbl|Innistrad: Double Feature|2022|Innistrad|odct
 fem|Fallen Empires|1994|Dominaria|vt|8
 ice|Ice Age|1995|Dominaria|v
 hml|Homelands|1995||v|8
@@ -217,7 +224,7 @@ function serie(){
   return caricate??=(async()=>{
     try{
       for(const x of (await api('https://api.scryfall.com/sets')).data){
-        if(x.digital||LIB[x.code]||!['expansion','core','masters','draft_innovation','funny','starter'].includes(x.set_type)||x.parent_set_code)continue;
+        if(x.digital||LIB[x.code]||!['expansion','core','masters','draft_innovation','funny','starter'].includes(x.set_type)||x.parent_set_code||x.card_count<60&&Date.parse(x.released_at)<Date.now())continue;
         LIB[x.code]={s:x.code,n:x.name,y:+(x.released_at||'').slice(0,4)||0,w:'',g:'',c:0,p:''};
       }
     }catch(e){caricate=null}
