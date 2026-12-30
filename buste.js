@@ -216,7 +216,12 @@ const IB=svg('<path d="M6 4h12v16H6z"/><path d="M6 7h12M6 17h12"/><path d="M12 9
 const icona=s=>`<img class="bsi" src="https://svgs.scryfall.io/sets/${encodeURIComponent(s)}.svg" alt="" onerror="this.remove()">`;
 const lista=()=>Array.isArray(db.buste)?db.buste:db.buste=[];
 const intero=(v,a,b,d)=>{v=parseInt(v);return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
-const opzioni=()=>{const o=db.bset||{};return{n:intero(o.n,2,16,8),per:intero(o.per,1,6,3),box:o.box!==false,nomi:String(o.nomi||''),p:pulito(o.p),c:pulito(o.c),pre:intero(o.pre,0,48,0),bl:intero(o.bl,4,16,8),min:intero(o.min,0,4,2),prot:o.prot!==false,abb:o.abb!==false,mx:Math.max(0,+o.mx||0)}};
+const sigle=l=>Array.isArray(l)?l.filter(x=>typeof x==='string'&&/^[a-z0-9_]{2,8}$/.test(x)).slice(0,200):[];
+// che draft: a sorpresa, buste diverse, a blocchi, un po' e un po', giro per giro
+const TIPID={sorp:['Sorprendimi','Surprise me','Decido io tra tutti i draft possibili.','I pick from all the drafts you can run.'],caos:['Chaos','Chaos','Buste diverse per ognuno.','Different packs for everyone.'],blocchi:['A blocchi','Blocks','A ogni giro la stessa busta per tutti.','Each round, the same pack for everyone.'],misto:['Misto','Mixed','Qualche giro uguale per tutti e qualche giro con buste diverse.','Some rounds the same for everyone, some with different packs.'],mio:['Scelgo io','I choose','Decidi tu giro per giro.','You decide round by round.']};
+const EPOCHE={v:['Fino al 2014','Up to 2014',0,2014],m:['2015-2019','2015-2019',2015,2019],r:['Dal 2020','From 2020',2020,9999]};
+const BASE_={box:true,p:'',c:'',pre:0,min:2,prot:true,abb:true,mx:0,te:'',ep:'',li:'',si:[],no:[]}; // filtri di partenza
+const opzioni=()=>{const o=db.bset||{};return{n:intero(o.n,2,16,8),per:intero(o.per,1,6,3),box:o.box!==false,nomi:String(o.nomi||''),p:pulito(o.p),c:pulito(o.c),pre:intero(o.pre,0,48,0),bl:intero(o.bl,4,16,8),min:intero(o.min,0,4,2),prot:o.prot!==false,abb:o.abb!==false,mx:Math.max(0,+o.mx||0),ti:TIPID[o.ti]?o.ti:'caos',te:/^(tempo|w:.{1,40}|t:[a-z])$/.test(o.te)&&(o.te[0]!=='t'||o.te==='tempo'||TEMI[o.te.slice(2)])?o.te:'',ep:EPOCHE[o.ep]?o.ep:'',li:pulito(o.li,8),si:sigle(o.si),no:sigle(o.no)}};
 const imposta=(k,v)=>{db.bset={...opzioni(),[k]:v};save()};
 const temiDi=s=>db.btemi?.[s]??LIB[s]?.g??'';
 const mescola=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};
@@ -283,17 +288,14 @@ function metti_(s,t,b,q,x={}){
 // ---------- pagina ----------
 let vista='scorta',tav=null;
 function pagina(si){
-  const p=$('bsp');p.hidden=!si;if(!si){p.innerHTML='';return}
-  p.innerHTML=`<div class="tabs">${[['scorta',L('Le mie buste','My packs')],['draft','Chaos draft'],['fatti',L('Draft fatti','Past drafts')]].map(([k,n])=>`<button class="chip ${k===vista?'on':''}" data-bt="${k}">${n}</button>`).join('')}</div>`+
+  const p=$('bsp');p.hidden=!si;if(!si){p.innerHTML='';document.body.classList.remove('gen');return}
+  const sc={};p.querySelectorAll('[data-r]').forEach(e=>sc[e.dataset.r]=e.scrollLeft);document.body.classList.toggle('gen',vista==='draft');
+  p.innerHTML=`<div class="tabs">${[['scorta',L('Le mie buste','My packs')],['draft',L('Genera draft','Generate draft')],['fatti',L('Draft fatti','Past drafts')]].map(([k,n])=>`<button class="chip ${k===vista?'on':''}" data-bt="${k}">${n}</button>`).join('')}</div>`+
     (vista==='draft'?tav?tavoloHtml():propHtml():vista==='fatti'?fattiHtml():scortaHtml());
-  for(const [id,k,a,b] of [['bn','n',2,16],['bper','per',1,6],['bpre','pre',0,48],['bbl','bl',4,16],['bmin','min',0,4]])if($(id))$(id).onchange=e=>{imposta(k,intero(e.target.value,a,b,opzioni()[k]));pagina(true)};
-  for(const [id,k] of [['bbox','box'],['bprot','prot'],['babb','abb']])if($(id))$(id).onchange=e=>{imposta(k,e.target.checked);pagina(true)};
-  if($('bmx'))$('bmx').onchange=e=>{imposta('mx',Math.max(0,parseFloat(e.target.value.replace(',','.'))||0)/tasso(vv().main));pagina(true)};
-  if($('bfil'))$('bfil').ontoggle=e=>{filtriAperti=e.target.open};
+  p.querySelectorAll('[data-r]').forEach(e=>{e.scrollLeft=sc[e.dataset.r]||0});
+  if($('bfil'))$('bfil').ontoggle=e=>{filtriAperti=e.target.open};if($('gide'))$('gide').ontoggle=e=>{idee=e.target.open};if($('gman'))$('gman').ontoggle=e=>{manca=e.target.open};
   p.querySelectorAll('.bgr_').forEach(e=>e.onchange=()=>{mieiGiri=giriB();mieiGiri[+e.dataset.g]=e.value;pagina(true)});
-  if($('bmm')){mioM=$('bmm').value;$('bmm').onchange=e=>{mioM=e.target.value}}
   if($('bor'))$('bor').onchange=e=>{ordB=e.target.value;pagina(true)};
-  if($('bdc'))$('bdc').onchange=e=>{imposta('c',e.target.value);pagina(true)};
   if($('bfc'))$('bfc').onchange=e=>{filtro.c=e.target.value;pagina(true)};
   if($('bnomi'))$('bnomi').onchange=e=>imposta('nomi',e.target.value.slice(0,400));
 }
@@ -303,6 +305,7 @@ const passaB=x=>nelPosto(x,filtro.p)&&(!filtro.c||x.c===filtro.c)&&(!filtro.s||(
 const nomeP=p=>p===SENZA?L('Senza luogo','No place'):p;
 const chipP=(sel_,att,da)=>{const n=p=>da.filter(x=>nelPosto(x,p)).reduce((t,x)=>t+buste(x),0),v=[...posti(),...(da.some(x=>!x.p)?[SENZA]:[])];return !posti().length?'':`<div class="chips">${['',...v].map(p=>`<button class="chip ${sel_===p?'on':''}" ${att}="${esc(p)}" data-nt>${p?esc(nomeP(p)):L('Tutti i luoghi','All places')} ${n(p)}</button>`).join('')}</div>`};
 const selC=(id,v)=>contenitori().length?`<label class="f1n">${L('Contenitore','Container')}<select id="${id}" data-nt><option value="">${L('Tutti','All')}</option>${contenitori().map(c=>`<option value="${esc(c)}" ${c===v?'selected':''}>${esc(nomeC(c))}</option>`).join('')}</select></label>`:'';
+const RIF=svg('<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>');
 const LUC=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),APE=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>');
 function valHtml(l){
   const v=l.reduce((t,x)=>t+valR(x),0),no=l.filter(x=>!valB(x)).reduce((t,x)=>t+buste(x),0);if(!v)return '';
@@ -356,7 +359,7 @@ function libere(o=opzioni()){
   const l=[];
   for(const x of lista()){
     if(x.k||!giocabile(x)||x.b&&!o.box||!nelPosto(x,o.p)||o.c&&x.c!==o.c)continue;
-    const v=valB(x);if(o.mx&&v>o.mx)continue;
+    const v=valB(x),ep=EPOCHE[o.ep];if(o.mx&&v>o.mx||ep&&(x.y<ep[2]||x.y>ep[3])||o.li&&(x.l||'en')!==o.li||o.no.includes(x.s))continue;
     for(let i=0;i<Math.min(buste(x),400);i++)l.push({s:x.s,n:x.n,y:x.y,t:x.t,p:x.p||'',l:x.l||'',b:x.b?1:0,e:v,k:chiaveB(x)});
   }
   return l;
@@ -433,32 +436,50 @@ function analizza(){
   return{o,serve,tutte,l,S,q,blocchi,nb:nb_,interi:[...intUnici.filter(x=>x.m).slice(0,5),...intUnici.filter(x=>!x.m).slice(0,5)],mancano:mancano.sort((a,b)=>a.man-b.man).filter((x,i,a)=>a.findIndex(y=>y.pz.map(z=>z.s).sort().join()===x.pz.map(z=>z.s).sort().join())===i).slice(0,6),scelti};
 }
 const giriB=()=>{const o=opzioni();return Array.from({length:o.per},(_,i)=>mieiGiri[i]||'*')};
-let mieiGiri=[],mioM='caos';
+let mieiGiri=[];
+const chipG=(k,v,n,on,cl='')=>`<button class="chip ${on?'on':''} ${cl}" data-g="${k}" data-v="${esc(v)}" aria-pressed="${!!on}">${n}</button>`;
+const rigaG=(k,t,c,extra='')=>`<div class="ggr"><b>${t}</b>${extra}<div class="gfl" data-r="${k}">${c}</div></div>`;
+const passo=(k,t,v)=>`<div class="gst_"><span>${t}</span><div><button data-st="${k}" data-v="-1" aria-label="${t}: ${L('uno in meno','one less')}">−</button><b>${v}</b><button data-st="${k}" data-v="1" aria-label="${t}: ${L('uno in più','one more')}">+</button></div></div>`;
 function propHtml(){
-  const a=analizza(),{o,serve,tutte,l,S,q}=a,box=(id,v,t)=>`<label><input type="checkbox" id="${id}" ${v?'checked':''}> ${t}</label>`;
-  const giocab=lista().filter(x=>!x.k&&giocabile(x));
-  let h=chipP(o.p,'data-dp',giocab)+`<section class="blocco"><div class="tre3"><label>${L('Giocatori','Players')}<input id="bn" type="number" inputmode="numeric" min="2" max="16" value="${o.n}"></label><label>${L('Buste a testa','Packs each')}<input id="bper" type="number" inputmode="numeric" min="1" max="6" value="${o.per}"></label><label>${L('Buste premio','Prize packs')}<input id="bpre" type="number" inputmode="numeric" min="0" max="48" value="${o.pre}"></label></div>`+
-    `<details id="bfil" ${filtriAperti?'open':''}><summary>${L('Cosa posso usare','What I can use')}</summary><div class="ck" style="margin:12px 0">${box('bbox',o.box,L('Aprire anche i box','Open boxes too'))}${box('bprot',o.prot,L(`Non rompere i blocchi da ${o.bl}`,`Keep blocks of ${o.bl} whole`))}${box('babb',o.abb,L('Usa prima le serie che ho di più','Use sets I have most of first'))}</div><div class="f2"><label>${L('Lascia sempre almeno','Always leave at least')}<select id="bmin">${[0,1,2,3,4].map(v=>`<option value="${v}" ${v===o.min?'selected':''}>${v?L(`${v} per serie`,`${v} per set`):L('Nessun limite','No limit')}</option>`).join('')}</select></label><label>${L('Un blocco è da','A block is')}<input id="bbl" type="number" inputmode="numeric" min="4" max="16" value="${o.bl}"></label><label>${L('Valore massimo a busta','Highest value per pack')} (${VALUTE[vv().main].s})<input id="bmx" inputmode="decimal" value="${o.mx?+(o.mx*tasso(vv().main)).toFixed(2):''}" placeholder="${L('nessuno','none')}"></label>${selC('bdc',o.c)}</div><p class="mute">${L('Blocchi e minimo per serie valgono per le buste diverse e per i premi. Se scegli un contenitore si usa tutto quello che c\'è dentro.','Blocks and minimum per set apply to mixed packs and prizes. If you choose a container, everything in it can be used.')}</p></details></section>`;
-  if(!tutte.length)return h+vuotoM(IB,L('Nessuna busta da giocare con questi filtri.','No packs to play with these filters.'))+`<button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button>`;
-  const nChaos=Math.floor(l.length/serve),nBl=Math.floor(a.nb/o.per);
-  h+=`<section class="blocco"><div class="tre bstat due2"><div><b>${nBl}</b>${L('draft a blocchi','block drafts')}</div><div><b>${nChaos}</b>${L('chaos draft','chaos drafts')}</div></div><p class="mute">${L(`Per ${o.n} giocatori con ${nb(o.per)} a testa. Hai ${a.nb} blocchi da ${o.n} e ${nb(l.length)} libere di ${S.size} serie per i chaos draft.`,`For ${o.n} players with ${nb(o.per)} each. You have ${a.nb} blocks of ${o.n}, and ${nb(l.length)} free from ${S.size} sets for chaos drafts.`)}${tutte.length>l.length?' '+L(`Altre ${tutte.length-l.length} sono protette.`,`Another ${tutte.length-l.length} are protected.`):''}</p></section>`;
-  // costruisci il tavolo giro per giro
-  const g=giriB(),op=a.blocchi,lib=g.filter(x=>x==='*').length;
-  h+=`<div class="sez"><h2>${L('Componi il tavolo','Build your table')}</h2></div><section class="blocco"><p class="mute" style="margin-top:0">${L('Per ogni giro scegli la stessa busta per tutti, oppure buste diverse. Puoi mescolare le due cose.','For each round pick the same pack for everyone, or different packs. You can combine both.')}</p><div class="f1">${g.map((x,i)=>`<label>${L('Giro','Round')} ${i+1}<select class="bgr_" data-g="${i}" data-nt><option value="*">${L('Buste diverse','Different packs')}</option>${op.map(s=>`<option value="s:${esc(s)}" ${x==='s:'+s?'selected':''}>${esc(nomeS(s))} (${q[s]})</option>`).join('')}</select></label>`).join('')}${lib?`<label>${L('Come scelgo le buste diverse','How to choose the different packs')}<select id="bmm">${['caos',...(lib>1?['tempo']:[]),...fili(S).filter(m=>[...S].filter(s=>adatta(m,s)).length>2)].map(m=>`<option value="${esc(m)}" ${m===mioM?'selected':''}>${esc(m==='caos'?L('A caso','At random'):nomeM(m))}</option>`).join('')}</select></label>`:''}</div><button class="oro" data-ba="componi" style="margin-top:14px">${L('Prepara il tavolo','Set up the table')}</button></section>`;
-  const r=(d,t,x,s)=>`<button class="row bpr" ${d}><i>${IB}</i><span><b>${esc(t)}</b><span class="mute">${x}</span>${s?`<small data-nt>${s}</small>`:''}</span>›</button>`;
-  h+=`<div class="sez"><h2>${L('A blocchi','In blocks')}</h2></div>`+(a.interi.map((x,i)=>r(`data-bb="${i}"`,x.m?nomeM(x.m):nomeS(x.s[0]),x.m?L('Ogni giro una serie, uguale per tutti.','One set per round, the same for everyone.'):L('La stessa serie per tutti i giri.','The same set for every round.'),x.m?x.giri.map(g=>esc(nomeS(g.slice(2)))).join(' + '):`${q[x.s[0]]} ${L('buste','packs')}`)).join('')||`<p class="mute">${L(`Non hai abbastanza blocchi da ${o.n} per ${o.per} giri.`,`You do not have enough blocks of ${o.n} for ${o.per} rounds.`)}</p>`);
-  if(a.mancano.length)h+=a.mancano.map(v=>`<div class="pos"><span><b>${esc(nomeM(v.m))}: ${L(v.man===1?'manca 1 busta':`mancano ${v.man} buste`,`${v.man} short`)}</b><small data-nt>${v.pz.map(x=>`${esc(nomeS(x.s))} ${x.ho}/${o.n}`).join(' + ')}</small></span></div>`).join('');
-  h+=`<div class="sez"><h2>Chaos draft</h2></div>`;
-  if(l.length<serve){
-    const n=Math.floor(l.length/o.per),senza=riserva({...o,min:0},tutte).length,tutto=tutte.length;
-    h+=`<section class="blocco"><b>${L(`Mancano ${nb(serve-l.length)} per ${o.n} giocatori.`,`${nb(serve-l.length)} short for ${o.n} players.`)}</b><div class="duebtn" style="flex-wrap:wrap">${n>=2?`<button data-bn="${n}">${L(`Gioca in ${n}`,`Play with ${n}`)}</button>`:''}${o.min&&senza>=serve?`<button data-bl="min">${L('Usa anche le ultime buste','Use the last packs too')}</button>`:''}${o.prot&&tutto>=serve?`<button data-bl="prot">${L('Rompi i blocchi','Break up blocks')}</button>`:''}</div></section>`;
-  }else h+=r('data-bm="caos"',nomeM('caos'),testoM('caos'),L(`${serve} buste, ${Math.min(serve,S.size)} serie diverse`,`${serve} packs, ${Math.min(serve,S.size)} different sets`))+a.scelti.map(v=>r(`data-bm="${esc(v.m)}"`,nomeM(v.m),testoM(v.m),nomiSerie(v.s)+` · ${v.c>=serve?L('tutto a tema','fully on theme'):L(`${v.c} su ${serve} a tema`,`${v.c} of ${serve} on theme`)}`)).join('')+(o.per>1&&new Set(l.map(x=>x.y)).size>=o.per?r('data-bm="tempo"',nomeM('tempo'),testoM('tempo')):'');
+  const o=opzioni(),giocab=lista().filter(x=>!x.k&&giocabile(x));
+  if(!giocab.length)return vuotoM(IB,L('Nessuna busta da giocare: aggiungile, o togli il lucchetto da qualcuna.','No packs to play: add some, or unlock a few.'))+`<button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button>`;
+  const a=analizza(),{serve,tutte,l,q}=a,quante=f=>giocab.filter(f).reduce((t,x)=>t+buste(x),0);
+  // solo i temi che si possono fare adesso; quello scelto resta sempre visibile
+  const temi=temiB(o).filter(te=>te===o.te||(o.ti==='mio'?te==='tempo'?giriB().filter(g=>g==='*').length>1:[...a.S].filter(x=>adatta(te,x)).length>2:crea({...o,te})));if(o.te&&!temi.includes(o.te))temi.unshift(o.te);
+  const luoghi=[...posti().filter(p=>quante(x=>x.p===p)||o.p===p),...(quante(x=>!x.p)?[SENZA]:[])];
+  let h=`<section class="blocco ggen"><div class="gdue">${passo('n',L('Giocatori','Players'),o.n)}${passo('per',L('Buste a testa','Packs each'),o.per)}</div>`+
+    rigaG('ti',L('Che draft vuoi','What kind of draft'),Object.entries(TIPID).filter(([k])=>k!=='misto'||o.per>1).map(([k,n])=>chipG('ti',k,L(n[0],n[1]),k===o.ti)).join('')).replace('gfl','gwr')+`<p class="mute gsp">${L(...TIPID[o.ti].slice(2))}</p>`;
+  if(o.ti==='mio'){const g=giriB();h+=`<div class="f1">${g.map((x,i)=>`<label>${L('Giro','Round')} ${i+1}<select class="bgr_" data-g="${i}" data-nt><option value="*">${L('Buste diverse','Different packs')}</option>${a.blocchi.map(s=>`<option value="s:${esc(s)}" ${x==='s:'+s?'selected':''}>${esc(nomeS(s))} (${q[s]})</option>`).join('')}</select></label>`).join('')}</div>`}
+  if(temi.length&&(o.ti!=='mio'||giriB().includes('*')))h+=rigaG('te',L('Tema','Theme'),chipG('te','',L('Tutti','Any'),!o.te)+temi.map(te=>chipG('te',te,esc(nomeM(te)),te===o.te)).join(''))+(o.te?`<p class="mute gsp">${o.ti==='blocchi'&&o.te==='tempo'?L('Si parte dalla serie più vecchia e si arriva alla più recente.','You start with the oldest set and end with the newest.'):testoM(o.te)}</p>`:'');
+  if(luoghi.length>1||o.p)h+=rigaG('p',L('Dove sono le buste','Where the packs are'),chipG('p','',L('Ovunque','Anywhere'),!o.p)+luoghi.map(p=>chipG('p',p,`<span data-nt>${esc(nomeP(p))}</span>`,p===o.p)).join(''));
+  // altri filtri
+  const att=[!o.box,!o.prot,!o.abb,o.min!==2,o.pre,o.mx,o.ep,o.li,o.c].filter(Boolean).length+o.si.length+o.no.length;
+  const lin=[...new Set(giocab.map(x=>x.l||'en'))],pre=[...new Set([0,1,3,o.n,o.n*2,o.pre])].filter(x=>x<=48).sort((x,y)=>x-y),mx=[...new Set([5,8,15,...(o.mx?[o.mx]:[])])].sort((x,y)=>x-y);
+  const ss=[...new Set([...giocab.map(x=>x.s),...o.si,...o.no])].sort((x,y)=>nomeS(x).localeCompare(nomeS(y)));
+  h+=`<details id="bfil" ${filtriAperti?'open':''}><summary>${L('Altri filtri','More filters')}${att?` <em>${att}</em>`:''}</summary>`+
+    rigaG('pr',L('Regole','Rules'),chipG('prot','',L(`Blocchi da ${o.bl} interi`,`Keep blocks of ${o.bl}`),o.prot)+chipG('box','',L('Apri anche i box','Open boxes too'),o.box)+chipG('abb','',L('Prima quelle che ho di più','Most owned first'),o.abb),`<small>${L('Accese in oro, spente in nero.','Gold is on, black is off.')}</small>`)+
+    rigaG('min',L('Quante lasciarne sempre per serie','How many to always keep per set'),[0,1,2,3,4].map(v=>chipG('min',v,v||L('Nessuna','None'),v===o.min)).join(''))+
+    rigaG('pre',L('Buste premio','Prize packs'),pre.map(v=>chipG('pre',v,v||L('Nessuna','None'),v===o.pre)).join(''))+
+    rigaG('mx',L('Valore massimo di una busta','Highest value of a pack'),chipG('mx',0,L('Nessun limite','No limit'),!o.mx)+mx.map(v=>chipG('mx',v,fv(v),v===o.mx)).join(''))+
+    rigaG('ep',L('Anno delle serie','Year of the sets'),chipG('ep','',L('Tutti','Any'),!o.ep)+Object.entries(EPOCHE).map(([k,n])=>chipG('ep',k,L(n[0],n[1]),k===o.ep)).join(''))+
+    (lin.length>1||o.li?rigaG('li',L('Lingua','Language'),chipG('li','',L('Tutte','Any'),!o.li)+[...new Set([...lin,...(o.li?[o.li]:[])])].map(v=>chipG('li',v,esc(v.toUpperCase()),v===o.li)).join('')):'')+
+    (contenitori().length?rigaG('c',L('Contenitore','Container'),chipG('c','',L('Tutti','Any'),!o.c)+contenitori().filter(c=>quante(x=>x.c===c)||c===o.c).map(c=>chipG('c',c,`<span data-nt>${esc(nomeC(c))}</span>`,c===o.c)).join('')):'')+
+    `<div class="ggr"><b>${L('Serie','Sets')}</b><small>${L('Un tocco: la voglio. Due tocchi: mai. Tre: torna normale.','One tap: I want it. Two taps: never. Three: back to normal.')}</small><div class="gser" data-r="s">${ss.map(s=>`<button class="chip ${o.si.includes(s)?'on':o.no.includes(s)?'mai':''}" data-se="${esc(s)}"><span data-nt>${esc(nomeS(s))}</span>${o.si.includes(s)?' +':o.no.includes(s)?' ×':''}</button>`).join('')}</div></div>`+
+    (att||o.te||o.p?`<button data-ba="pulisci">${L('Togli tutti i filtri','Remove all filters')}</button>`:'')+`</details></section>`;
+  const puo=crea(o);
+  if(puo)h+=`<div class="gvai"><button class="oro" data-ba="genera">${L('Genera il draft','Generate the draft')}</button></div>`;
+  else{const r=rimediOra=rimedi(o);h+=`<div class="gvai gno"><b>${L('Con questi filtri le buste non bastano.','There are not enough packs with these filters.')}</b>${r.length?`<span class="mute">${L('Tocca cosa cambiare:','Tap what to change:')}</span><div class="gwr">${r.map(([n],i)=>`<button class="chip" data-ri="${i}">${n}</button>`).join('')}</div>`:`<span class="mute">${L('Servono più buste.','You need more packs.')}</span>`}</div>`}
+  const nBl=Math.floor(a.nb/o.per),nCh=Math.floor(l.length/serve);
+  h+=`<section class="blocco"><div class="tre bstat due2"><div><b>${nBl}</b>${L('draft a blocchi','block drafts')}</div><div><b>${nCh}</b>${L('chaos draft','chaos drafts')}</div></div><p class="mute">${L(`Quanti ne puoi fare con questi filtri: ${a.nb} blocchi da ${o.n} e ${nb(l.length)} libere.`,`How many you can run with these filters: ${a.nb} blocks of ${o.n} and ${nb(l.length)} free.`)}${tutte.length>l.length?' '+L(`Altre ${tutte.length-l.length} sono protette.`,`Another ${tutte.length-l.length} are protected.`):''}</p></section>`;
+  if(a.interi.length)h+=`<details class="gide" id="gide" ${idee?'open':''}><summary>${L('Draft a blocchi già pronti','Block drafts ready to go')} <em>${a.interi.length}</em></summary>${a.interi.map((x,i)=>`<button class="row bpr" data-bb="${i}"><i>${IB}</i><span><b>${esc(x.m?nomeM(x.m):nomeS(x.s[0]))}</b><small data-nt>${x.m?x.giri.map(g=>esc(nomeS(g.slice(2)))).join(' + '):`${q[x.s[0]]} ${L('buste','packs')}`}</small></span>›</button>`).join('')}</details>`;
+  if(a.mancano.length)h+=`<details class="gide" id="gman" ${manca?'open':''}><summary>${L('Ti manca poco per questi','You are close to these')} <em>${a.mancano.length}</em></summary>${a.mancano.map(v=>`<div class="pos"><span><b>${esc(nomeM(v.m))}: ${L(v.man===1?'manca 1 busta':`mancano ${v.man} buste`,`${v.man} short`)}</b><small data-nt>${v.pz.map(x=>`${esc(nomeS(x.s))} ${x.ho}/${o.n}`).join(' + ')}</small></span></div>`).join('')}</details>`;
   return h;
 }
+let rimediOra=[],idee=false,manca=false;
 let filtriAperti=false;
 // ---------- il tavolo: chi apre cosa ----------
-function prepara(m,giri,tit){
-  const o=opzioni(),tutte=libere(o);giri??=Array(o.per).fill('*');
+function prepara(m,giri,tit,o=opzioni()){
+  const tutte=libere(o);giri??=Array(o.per).fill('*');
   const usate=[],righe=[];
   for(const g of giri){ // prima i blocchi
     if(g==='*'){righe.push(null);continue}
@@ -468,12 +489,15 @@ function prepara(m,giri,tit){
     if(p.length<o.n)return null;
     usate.push(...p);righe.push(p);
   }
-  const lib=giri.filter(g=>g==='*').length,serve=o.n*lib,l=riserva(o,tutte,usate);if(l.length<serve)return null;
-  let p=[],tema=0;
+  const lib=giri.filter(g=>g==='*').length,serve=o.n*lib;
+  // le serie che la persona vuole per forza: una busta ognuna, anche se protetta
+  const vogl=o.si.filter(s=>!giri.includes('s:'+s)).map(s=>tutte.find(x=>x.s===s)).filter(Boolean).slice(0,serve),l=riserva(o,tutte,[...usate,...vogl]);
+  if(l.length+vogl.length<serve)return null;
+  let p=[...vogl],tema=0;const presi=quanteDi(vogl);
   if(!serve);
-  else if(m==='caos'||m==='tempo')p=pesca(l,serve);
+  else if(m==='caos'||m==='tempo')p=p.concat(pesca(l,serve-p.length,{presi,abb:o.abb}));
   else{
-    const c=l.filter(x=>adatta(m,x.s)),dentro=[...serieIn(c)],presi={},usa=(da,max)=>{const q=pesca(da,serve-p.length,{max,presi});p=p.concat(q);const n=new Set(q);return da.filter(x=>!n.has(x))};
+    const c=l.filter(x=>adatta(m,x.s)),dentro=[...new Set([...serieIn(c),...vogl.map(x=>x.s).filter(s=>adatta(m,s))])],usa=(da,max)=>{const q=pesca(da,serve-p.length,{max,presi,abb:o.abb});p=p.concat(q);const n=new Set(q);return da.filter(x=>!n.has(x))};
     let core=usa(c,Math.ceil(serve/3));core=usa(core,Math.ceil(serve/2));
     // completa con le serie più vicine a quelle del tema, poi con quello che resta
     let resto=l.filter(x=>!dentro.includes(x.s));
@@ -495,6 +519,64 @@ function prepara(m,giri,tit){
   if(o.pre){const r=riserva(o,tutte,[...usate,...p]),g={};for(const x of sciolteUltime(r))(g[x.s]??=[]).push(x);while(premi.length<o.pre){const s=Object.keys(g).sort((a,b)=>g[b].length-g[a].length)[0];if(!s||!g[s].length)break;premi.push(g[s].pop())}}
   return{m,giri,tit,tema,serve,posti,premi};
 }
+// i giri a blocchi: prima le serie volute, poi a caso (più facilmente quelle di cui ce ne sono di più), diverse finché si può
+function blocchiPer(o,k,te){
+  const q=quanteDi(libere(o)),g={},out=[];for(const s in q){const n=Math.floor(q[s]/o.n);if(n&&(!/^[tw]:/.test(te)||adatta(te,s)))g[s]=n}
+  const usa=s=>{out.push('s:'+s);g[s]--};
+  for(const s of o.si)if(g[s]&&out.length<k)usa(s);
+  while(out.length<k){
+    let c=Object.keys(g).filter(s=>g[s]>0);if(!c.length)return null;
+    const nuove=c.filter(s=>!out.includes('s:'+s));if(nuove.length)c=nuove;
+    let r=Math.random()*c.reduce((t,s)=>t+(o.abb?q[s]:1),0),s=c[c.length-1];for(const x of c){r-=o.abb?q[x]:1;if(r<0){s=x;break}}
+    usa(s);
+  }
+  const anno=x=>LIB[x.slice(2)]?.y||0;return te==='tempo'?out.sort((a,b)=>anno(a)-anno(b)):mescola(out);
+}
+// un tema regge se almeno metà delle buste è adatta e viene da almeno tre serie
+const regge=(o,te,serve)=>{if(!/^[tw]:/.test(te))return true;const c=riserva(o).filter(x=>adatta(te,x.s));return serieIn(c).size>2&&contate(c,Math.ceil(serve/3))>=serve/2};
+// un solo tocco: dai filtri al tavolo. null = con questi filtri non si può
+function crea(o=opzioni()){
+  const m=o.te||'caos',ok=t=>t&&Object.assign(t,{gen:true});
+  if(o.ti==='mio')return ok(prepara(m,giriB(),'',o));
+  if(o.ti==='caos')return regge(o,o.te,o.n*o.per)?ok(prepara(m,null,'',o)):null;
+  if(o.ti==='blocchi'){const g=blocchiPer(o,o.per,o.te);return g&&ok(prepara('caos',g,o.te?nomeM(o.te):'',o))}
+  if(o.ti==='misto'){
+    for(const k of mescola(Array.from({length:o.per-1},(_,i)=>i+1))){const g=regge(o,o.te,o.n*(o.per-k))&&blocchiPer(o,k,o.te),t=g&&prepara(m,[...g,...Array(o.per-k).fill('*')],'',o);if(t)return ok(t)}
+    return null;
+  }
+  const temi=o.te?[o.te]:[...mescola(temiB(o)).slice(0,6),''];
+  for(const te of temi)for(const ti of mescola(['caos','blocchi','misto'])){const t=crea({...o,te,ti});if(t)return t}
+  return null;
+}
+const temiB=o=>['tempo',...fili(serieIn(libere(o)))].filter(te=>te!=='tempo'||o.per>1);
+// quando non si può: cosa cambiare, una modifica per volta, solo se poi funziona davvero
+function rimedi(o){
+  const out=[],ok=(n,x)=>{if(out.length<4&&crea({...o,...x}))out.push([n,x])};
+  if(o.te)ok(L('Qualsiasi tema','Any theme'),{te:''});
+  if(o.no.length)ok(L('Riammetti le serie tolte','Allow the excluded sets'),{no:[]});
+  if(o.ep)ok(L('Tutte le epoche','Any year'),{ep:''});
+  if(o.li)ok(L('Tutte le lingue','Any language'),{li:''});
+  if(o.mx)ok(L('Nessun limite di valore','No value limit'),{mx:0});
+  if(!o.box)ok(L('Apri anche i box','Open boxes too'),{box:true});
+  if(o.c)ok(L('Tutti i contenitori','All containers'),{c:''});
+  if(o.p)ok(L('Tutti i luoghi','All places'),{p:''});
+  if(o.min)ok(L('Usa anche le ultime buste','Use the last packs too'),{min:0});
+  if(o.prot)ok(L('Rompi i blocchi','Break up blocks'),{prot:false});
+  if(o.min&&o.prot&&!out.length)ok(L('Togli le protezioni','Remove the protections'),{min:0,prot:false});
+  for(let n=o.n-1;n>1;n--)if(crea({...o,n})){out.push([L(`Gioca in ${n}`,`Play with ${n}`),{n}]);break}
+  if(!out.length)ok(L('Fai un chaos draft','Run a chaos draft'),{ti:'caos'});
+  if(!out.length)ok(L('Togli tutti i filtri','Remove all filters'),{...BASE_,ti:'caos'});
+  return out;
+}
+// cambia una sola busta del tavolo con un'altra tra quelle libere
+function scambiaB(i,g){
+  const o=opzioni(),n={},usate=[],tutte=libere(o),v=tav.posti[i][g];for(const x of dalTavolo(tav))n[x.k]=(n[x.k]||0)+1;
+  for(const x of tutte)if(n[x.k]>0){usate.push(x);n[x.k]--}
+  const l=riserva(o,tutte,usate).filter(x=>x.s!==v.s),nuove=l.filter(x=>!tav.posti[i].some(y=>y.s===x.s)),t=/^[tw]:/.test(tav.m)?nuove.filter(x=>adatta(tav.m,x.s)):[];
+  const x=pesca(t.length?t:nuove.length?nuove:l,1)[0];if(!x)return dillo(L('Non ci sono altre buste libere con questi filtri.','No other free packs with these filters.'));
+  if(/^[tw]:/.test(tav.m))tav.tema+=(adatta(tav.m,x.s)?1:0)-(adatta(tav.m,v.s)?1:0);
+  tav.posti[i][g]=x;pagina(true);
+}
 const nomeG=(i,nomi)=>nomi[i]||L('Giocatore ','Player ')+(i+1);
 const nomi_=()=>opzioni().nomi.split(',').map(x=>x.trim()).filter(Boolean);
 const dalTavolo=t=>[...t.posti.flat(),...t.premi];
@@ -508,6 +590,7 @@ function note(t){
   if(rotti.length)out.push(L(`Rompi un blocco da ${o.bl} di: `,`This breaks a block of ${o.bl} of: `)+rotti.map(s=>`${nm(s)} (${L('ne restano','left:')} ${ho[s]-usa[s]})`).join(', ')+'.');
   const fin=Object.keys(usa).filter(s=>usa[s]>=ho[s]);if(fin.length)out.push(L('Dopo questo draft non ne avrai più: ','After this draft you will have none left of: ')+el(fin)+'.');
   if(t.premi.length<o.pre)out.push(L(`Per i premi ci sono solo ${nb(t.premi.length)} su ${o.pre}: le altre sono protette o servono al tavolo.`,`Only ${t.premi.length} of ${o.pre} prize packs available: the others are protected or used at the table.`));
+  const fuori=t.gen?o.si.filter(s=>!usa[s]):[];if(fuori.length)out.push(L('Non sono entrate, perché mancano le buste o un blocco intero: ','Left out, because there are not enough packs or no full block: ')+el(fuori)+'.');
   const mec={};for(const x of p){const k=LIB[x.s]?.p;if(k)(mec[k]??=[]).push(x)}
   for(const [k,l] of Object.entries(mec))if(l.length<n)out.push(L(`${k} (${[...new Set(l.map(x=>x.n))].join(', ')}) rende poco: è solo in ${nb(l.length)}.`,`${k} (${[...new Set(l.map(x=>x.n))].join(', ')}) will be weak: it is only in ${nb(l.length)}.`));
   const carte=x=>LIB[x.s]?.c||(x.t==='s'?12:x.t==='p'?13:14),min=Math.min(...t.posti.map(q=>q.reduce((a,x)=>a+carte(x),0)));
@@ -519,12 +602,12 @@ function note(t){
 function tavoloHtml(){
   const o=opzioni(),t=tav,nomi=nomi_(),p=t.posti.flat(),conta=quanteDi(p),tutte=dalTavolo(t);
   const nt=note(t),box=daBox(tutte),val=tutte.reduce((a,x)=>a+x.e,0),senza=tutte.filter(x=>!x.e).length,lib=t.giri.includes('*');
-  return `<button class="bback" data-ba="prop">${ico.indietro} ${L('Altre proposte','Other ideas')}</button><section class="blocco btit"><h2>${esc(nomeP_(t))}</h2><p>${lib?testoM(t.m):L('Ogni giro la stessa busta per tutti.','The same pack for everyone in each round.')}</p><p class="mute">${t.posti.length} ${L('giocatori','players')} · ${nb(p.length)} · ${Object.keys(conta).length} ${L('serie','sets')}${lib&&/^[tw]:/.test(t.m)?' · '+(t.tema===t.serve?L('tutto a tema','fully on theme'):t.tema+' '+L('a tema','on theme')):''}</p>${val?`<p>${L('Valore delle buste','Value of the packs')}: <b class="bvl">${fv(val)}</b>${senza?` <span class="mute">(${L(`${senza} senza prezzo`,`${senza} without price`)})</span>`:''}</p>`:''}<div class="bcon" data-nt>${Object.entries(conta).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<span>${icona(s)}${n}× ${esc(nomeS(s))}</span>`).join('')}</div>${box.length?`<p class="mute">${L('Da aprire','To open')}: ${box.map(b=>`${nbx(b.n)} <span data-nt>${esc(b.x.n)}</span>`).join(', ')}.</p>`:''}<div class="duebtn"><button data-ba="ancora">${L('Rimescola','Shuffle again')}</button><button data-ba="manda">${L('Condividi','Share')}</button></div></section>`+
+  return `<button class="bback" data-ba="prop">${ico.indietro} ${L('Cambia filtri','Change filters')}</button><section class="blocco btit"><h2>${esc(nomeP_(t))}</h2><p>${lib?testoM(t.m):L('Ogni giro la stessa busta per tutti.','The same pack for everyone in each round.')}</p><p class="mute">${t.posti.length} ${L('giocatori','players')} · ${nb(p.length)} · ${Object.keys(conta).length} ${L('serie','sets')}${lib&&/^[tw]:/.test(t.m)?' · '+(t.tema===t.serve?L('tutto a tema','fully on theme'):t.tema+' '+L('a tema','on theme')):''}</p>${val?`<p>${L('Valore delle buste','Value of the packs')}: <b class="bvl">${fv(val)}</b>${senza?` <span class="mute">(${L(`${senza} senza prezzo`,`${senza} without price`)})</span>`:''}</p>`:''}<div class="bcon" data-nt>${Object.entries(conta).sort((a,b)=>b[1]-a[1]).map(([s,n])=>t.gen&&o.ti!=='mio'?`<button data-bx="${esc(s)}">${icona(s)}${n}× ${esc(nomeS(s))} <em>×</em></button>`:`<span>${icona(s)}${n}× ${esc(nomeS(s))}</span>`).join('')}</div>${t.gen&&o.ti!=='mio'?`<p class="mute">${L('Una serie non ti va? Toccala: la tolgo e rifaccio il tavolo.','Not in the mood for a set? Tap it: I remove it and redo the table.')}</p>`:''}${box.length?`<p class="mute">${L('Da aprire','To open')}: ${box.map(b=>`${nbx(b.n)} <span data-nt>${esc(b.x.n)}</span>`).join(', ')}.</p>`:''}<button data-ba="manda" style="margin-top:12px">${L('Condividi','Share')}</button></section>`+
     (nt.length?`<section class="blocco bnote"><b>${L('Da sapere prima di iniziare','Good to know')}</b><ul data-nt>${nt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:'')+
     (t.premi.length?`<section class="blocco"><b class="bgi">${L('Premi','Prizes')}</b><p data-nt>${Object.entries(quanteDi(t.premi)).map(([s,n])=>`${n}× ${esc(nomeS(s))}`).join(', ')}</p></section>`:'')+
     `<label class="f1n">${L('Nomi dei giocatori, separati da virgola (facoltativo)','Player names, separated by commas (optional)')}<input id="bnomi" value="${esc(o.nomi)}" autocomplete="off"></label><div class="btav">`+
-    t.posti.map((q,i)=>`<section class="blocco"><b class="bgi" data-nt>${esc(nomeG(i,nomi))}</b>${q.map((x,g)=>`<div class="bpk"><span class="bspk">${icona(x.s)}</span><span><small>${L('Giro','Round')} ${g+1}${x.p?` · <span data-nt>${esc(x.p)}</span>`:''}</small><b data-nt>${esc(x.n)}</b></span></div>`).join('')}</section>`).join('')+
-    `</div><button class="oro" data-ba="fatto">${L('Draft fatto: togli queste buste','Draft done: remove these packs')}</button><p class="mute">${L('Le buste restano nel tuo elenco finché non tocchi questo pulsante.','Packs stay in your list until you tap this button.')}</p>`;
+    t.posti.map((q,i)=>`<section class="blocco"><b class="bgi" data-nt>${esc(nomeG(i,nomi))}</b>${q.map((x,g)=>`<div class="bpk"><span class="bspk">${icona(x.s)}</span><span><small>${L('Giro','Round')} ${g+1}${x.p?` · <span data-nt>${esc(x.p)}</span>`:''}</small><b data-nt>${esc(x.n)}</b></span>${t.giri[g]==='*'?`<button data-sw="${i}" data-v="${g}" aria-label="${L('Cambia questa busta','Change this pack')}">${RIF}</button>`:''}</div>`).join('')}</section>`).join('')+
+    `</div><p class="mute">${L('Quando avete giocato tocca "Draft fatto": solo allora tolgo le buste dal tuo elenco.','After you play, tap "Draft done": only then are the packs removed from your list.')}</p><div class="gvai duebtn"><button data-ba="ancora">${RIF} ${L('Un altro','Another')}</button><button class="oro" data-ba="fatto">${L('Draft fatto','Draft done')}</button></div>`;
 }
 // quanti box vanno aperti: prima si usano le buste sciolte
 function daBox(p){
@@ -547,8 +630,8 @@ function applica(m){
 function fatto(){
   const p=dalTavolo(tav),n={};for(const x of p)n[x.k]=(n[x.k]||0)+1;
   // l'elenco può essere cambiato da un altro dispositivo mentre il tavolo era aperto
-  const ora={};for(const x of libere({...opzioni(),box:true,p:'',c:'',mx:0}))ora[x.k]=(ora[x.k]||0)+1;
-  if(Object.entries(n).some(([k,v])=>(ora[k]||0)<v))return alert(L('Il tuo elenco è cambiato e alcune di queste buste non ci sono più. Tocca Rimescola.','Your list has changed and some of these packs are gone. Tap Shuffle again.'));
+  const ora={};for(const x of libere({...opzioni(),...BASE_}))ora[x.k]=(ora[x.k]||0)+1;
+  if(Object.entries(n).some(([k,v])=>(ora[k]||0)<v))return alert(L('Il tuo elenco è cambiato e alcune di queste buste non ci sono più. Tocca "Un altro".','Your list has changed and some of these packs are gone. Tap "Another".'));
   const box=daBox(p);
   if(!confirm(L(`Tolgo ${nb(p.length)} dal tuo elenco?`,`Remove ${nb(p.length)} from your list?`)+(box.length?' '+L('Le buste avanzate dai box aperti diventano buste sciolte.','Packs left over from opened boxes become loose packs.'):'')))return;
   copia();const mov=[];
@@ -696,20 +779,26 @@ $('bsp').onclick=e=>{
   if(d.bi)return schedaB(d.bi);
   if(d.fp!==undefined){filtro.p=d.fp;return pagina(true)}
   if(d.fs!==undefined){filtro.s=d.fs;return pagina(true)}
-  if(d.dp!==undefined){imposta('p',d.dp);return pagina(true)}
+  if(d.st){const o=opzioni();imposta(d.st,intero(o[d.st]+ +d.v,...(d.st==='n'?[2,16]:[1,6]),o[d.st]));return pagina(true)}
+  if(d.g){const o=opzioni(),v=d.v;imposta(d.g,['prot','box','abb'].includes(d.g)?!o[d.g]:['min','pre','mx'].includes(d.g)?+v:v);return pagina(true)}
+  if(d.se){const o=opzioni(),s=d.se,si=o.si.filter(x=>x!==s),no=o.no.filter(x=>x!==s);if(o.si.includes(s))no.push(s);else if(!o.no.includes(s))si.push(s);db.bset={...o,si,no};save();return pagina(true)}
+  if(d.ri){db.bset={...opzioni(),...rimediOra[+d.ri]?.[1]};save();return pagina(true)}
+  if(d.sw)return scambiaB(+d.sw,+d.v);
+  if(d.bx){
+    const o=opzioni(),n={...o,si:o.si.filter(x=>x!==d.bx),no:[...o.no,d.bx]},t=crea(n);if(!t)return dillo(L('Senza questa serie le buste non bastano: la lascio.','Without this set there are not enough packs: I keep it.'));
+    db.bset=n;save();tav=t;return pagina(true);
+  }
   if(d.bk){const x=lista().find(i=>i.id===d.bk);if(!x)return;x.k=!x.k;compatta();tav=null;save();return pagina(true)}
   if(d.bq){
     const x=lista().find(i=>i.id===d.id);if(!x)return;
     if(x.q+ +d.bq<1)return schedaB(x.id);
     x.q=Math.min(999,x.q+ +d.bq);save();return pagina(true);
   }
-  if(d.bn){imposta('n',+d.bn);return pagina(true)}
   const vai=t=>{if(!t)return alert(L('Con questi filtri non ci sono abbastanza buste per questo tavolo. Prova a cambiare un giro o a togliere una protezione.','There are not enough packs for this table with these filters. Try changing a round or removing a protection.'));tav=t;pagina(true);scrollTo(0,0)};
-  if(d.bm)return vai(prepara(d.bm));
   if(d.bb){const x=analizza().interi[+d.bb];return vai(x&&prepara('caos',x.giri,x.m?nomeM(x.m):''))}
-  if(d.bl){imposta(d.bl,d.bl==='min'?0:false);return pagina(true)}
-  if(d.ba==='componi')return vai(prepara(mioM,giriB()));
-  if(d.ba==='ancora')return vai(prepara(tav.m,tav.giri,tav.tit));
+  if(d.ba==='genera')return vai(crea()||crea()||crea());
+  if(d.ba==='pulisci'){db.bset={...opzioni(),...BASE_};save();return pagina(true)}
+  if(d.ba==='ancora')return vai(tav.gen?crea():prepara(tav.m,tav.giri,tav.tit));
   if(d.bu!==undefined){
     const x=db.drafts[+d.bu];if(!x||!confirm(L('Rimetto le buste di questo draft nel tuo elenco?','Put this draft\'s packs back in your list?')))return;
     copia();for(const m of [...x.mov].reverse())applica({...m,d:-m.d});
@@ -717,8 +806,10 @@ $('bsp').onclick=e=>{
   }
   ({agg:aggiungi,massa,prop:()=>{tav=null;pagina(true)},manda,fatto})[d.ba]?.();
 };
-window.BUSTE={pagina,aggiungi,ricevi,pronte:serie,riga:()=>{const l=lista(),n=l.reduce((t,x)=>t+buste(x),0);return `<button class="row" data-p="§"><i>${IB}</i><span><b>${L('Buste e chaos draft','Packs and chaos draft')}</b><span class="mute">${n?L(`${nb(n)} chiuse, box compresi`,`${nb(n)} sealed, boxes included`):L('Segna buste e box chiusi e scopri che draft puoi fare','List sealed packs and boxes and see which drafts you can run')}</span></span>›</button>`},
-  _:{LIB,TEMI,leggiLista,analizza,prepara,riserva,libere,note,valB,cercaSet,daJson}};
+// interruttore in cima alla Collezione: Carte | Sigillato
+const scelta=()=>`<div class="gsw" role="tablist">${[['Collezione',L('Carte','Cards')],['§',L('Sigillato','Sealed')]].map(([p,t])=>`<button role="tab" aria-selected="${cur===p}" class="${cur===p?'on':''}" data-p="${p}">${p==='§'?IB:ico.carte||ico.mazzo}<span>${t}</span></button>`).join('')}</div>`;
+window.BUSTE={pagina,aggiungi,ricevi,pronte:serie,scelta,
+  _:{crea,opzioni,rimedi,temiB,LIB,TEMI,leggiLista,analizza,prepara,riserva,libere,note,valB,cercaSet,daJson}};
 if(cur==='Collezione'||cur==='§')menu(cur,true);
 addEventListener('hashchange',daLink);daLink();
 })();
