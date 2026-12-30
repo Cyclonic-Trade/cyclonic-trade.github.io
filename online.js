@@ -80,7 +80,7 @@ function hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const
 // firma di ciò che l'utente ha cambiato; chiavi ordinate, senza prezzi, cambi e preferenze del dispositivo
 const firma=o=>hash(JSON.stringify(Object.keys(o).filter(k=>!LOCALI.includes(k)).sort().map(k=>[k,o[k]])));
 const quante=o=>Object.entries(o.places||{}).filter(([p])=>!isWL(p)).flatMap(([,l])=>l).reduce((t,r)=>t+(r.m?0:r.q),0);
-const righe=o=>Object.values(o.places||{}).flat().length;
+const righe=o=>Object.values(o.places||{}).flat().length+(o.buste||[]).length+(o.drafts||[]).length;
 const b64=b=>new Promise((ok,ko)=>{const f=new FileReader();f.onload=()=>ok(f.result.slice(f.result.indexOf(',')+1));f.onerror=ko;f.readAsDataURL(b)});
 async function comprimi(o){
   const t=JSON.stringify(o);if(!window.CompressionStream)return'j:'+t;
@@ -102,7 +102,7 @@ function adotta(o,rev){
   o.cards={...db.cards,...o.cards};o.places??={};
   if(db.lang===undefined)delete o.lang;
   db=Object.assign(o,resta);setMeta({rev,sig:firma(db)});
-  if(add.open&&!add.dataset.chiedi)add.close();ti=null;save();menu(cur==='#'||cur==='%'||folders().includes(cur)?cur:'',true);
+  if(add.open&&!add.dataset.chiedi)add.close();ti=null;save();menu(cur==='#'||cur==='%'||cur==='§'||folders().includes(cur)?cur:'',true);
 }
 async function sincronizza(){
   if(fermo)return;
