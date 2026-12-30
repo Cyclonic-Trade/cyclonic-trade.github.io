@@ -408,6 +408,20 @@ html,body{overscroll-behavior-y:contain}
 #tira{position:fixed;top:-52px;left:50%;z-index:50;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#17171B;border:1px solid #E5B85C73;color:#E5B85C;box-shadow:0 6px 18px #000a;transform:translate(-50%,0);opacity:0;pointer-events:none}
 #tira.ok{background:#E5B85C}#tira.ok .i{stroke:#0B0B0D}
 #tira.gira{opacity:1;transform:translate(-50%,72px)}#tira.gira .i{animation:tira .8s linear infinite}@keyframes tira{to{rotate:360deg}}
+/* versione 36: buste sigillate e chaos draft */
+#bsp .pos{box-sizing:border-box}.bstat div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 4px;font-size:14px;background:#121215;border-radius:12px}
+.bst{display:flex;gap:12px;align-items:center}.bst>div{min-width:0}.bst b{display:block;font:600 17px 'Cinzel',Georgia,serif;color:#FFE2A0}.bst .mute{font-size:13px}
+.bspk{flex:none;width:34px;height:46px;display:grid;place-items:center;border:1px solid #E5B85C73;border-radius:3px;background:linear-gradient(#E5B85C40 0 5px,transparent 5px calc(100% - 5px),#E5B85C40 calc(100% - 5px)),linear-gradient(150deg,#2a2418,#121215)}
+.bsi{width:20px;height:20px;object-fit:contain;filter:invert(83%) sepia(30%) saturate(400%) hue-rotate(5deg)}
+.bser{padding:14px 16px}.brg{display:flex;align-items:center;gap:6px;margin-top:10px}.brg>button{min-width:44px;font-size:20px;padding:0}.brg .bnm{flex:1;min-width:0;text-align:left;background:none;border:0;font-size:15px}.bnm b,.bnm span{display:block}.bnm span{font-size:13px}.bq{min-width:32px;text-align:center;font-size:18px;color:#E5B85C}
+.bpr small{display:block;margin-top:4px;font-size:13px;color:#E5B85C}
+.bback{display:flex;align-items:center;gap:6px;background:none;border:0;color:#E5B85C;padding:0}
+.btit h2{font:600 24px 'Cinzel',Georgia,serif;color:#FFE2A0;margin:0 0 6px}
+.bcon{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.bcon span{display:flex;align-items:center;gap:6px}
+.bnote ul{margin:8px 0 0;padding-left:20px}.bnote li{margin:4px 0}.f1n{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#c9c5bb}
+.btav{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}.btav .blocco{margin:0}
+.bgi{display:block;font:600 17px 'Cinzel',Georgia,serif;color:#E5B85C}.bpk{display:flex;gap:12px;align-items:center;margin-top:10px}.bpk small{display:block;color:#A6A6AE;font-size:12px}.bpk b{font-size:15px}
+.bfa{margin:6px 0;font-size:14px}.bfa b{color:#E5B85C}.brv{background:#17171B}.brv .vs{width:100%;margin-bottom:8px}.brv [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -435,11 +449,12 @@ html,body{overscroll-behavior-y:contain}
 <div id="grid" class="grid"></div>
 <div id="trp" hidden></div>
 <div id="mkp" hidden></div>
+<div id="bsp" hidden></div>
 <div id="tb2" hidden><button id="tF"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span><small>Filtri</small><b id="tFn">Nessuno</b></span></button><button id="tO"><b id="tOv">↑</b><span><small>Ordina per</small><b id="tOn">Nome</b></span></button><button id="tG"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3z"/></svg><span><small>Raggruppa</small><b id="tGn">Nessuno</b></span></button></div>
 <div id="bar"></div><div id="fab"><button id="piuF" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="bord" aria-label="Ordina"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m0 0l-3-3m3 3l3-3M16 20V4m0 0l-3 3m3-3l3 3"/></svg></button><button id="bgr" aria-label="Raggruppa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></button></div>
 <dialog id="dlg"></dialog><dialog id="tr"></dialog><dialog id="add"></dialog>
 <footer id="legale" class="mute" style="text-align:center;margin:24px 0 0;font-size:12px;line-height:1.5"><p>Dati, immagini e prezzi delle carte forniti da <a href="https://scryfall.com" target="_blank" rel="noopener" style="color:#e5b85c">Scryfall</a>. Cyclonic Trade non è prodotto né approvato da Scryfall.</p><p lang="en">Cyclonic Trade is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noopener" style="color:#e5b85c">Fan Content Policy</a>. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p></footer>
-<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 35</p>
+<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 36</p>
 <script>
 const $=id=>document.getElementById(id);
 let db={places:{},cards:{},rate:7.46};
@@ -692,7 +707,7 @@ const icone={Collezione:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><
 const monete='<svg width="24" height="24" viewBox="0 0 24 24" fill="#e5b85c" stroke="#7a561c"><ellipse cx="9" cy="18" rx="7" ry="3"/><ellipse cx="9" cy="14" rx="7" ry="3"/><ellipse cx="9" cy="10" rx="7" ry="3"/><ellipse cx="16" cy="7" rx="7" ry="3"/></svg>';
 const titolo=p=>p==='Vendite'?'Trading Post':p;
 function barra(){
-  $('bar').innerHTML=[['','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>','Home'],['Collezione','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="14" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v12"/></svg>','Collezione'],['#','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-3-3"/><path d="M20 16H5l3 3"/></svg>','Trades'],['Wish List','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>','Wish List'],['%','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1-5h14l1 5"/><path d="M4 9a3 3 0 0 0 5 2 3 3 0 0 0 6 0 3 3 0 0 0 5-2"/><path d="M5 13v7h14v-7"/></svg>','Market'],['!',ico.ingranaggio,L('Opzioni','Settings')]].map(([p,i,n])=>`<button data-b="${p}" class="${p===cur.split('/')[0]?'qui':''}"><i>${i}</i>${n}${(x=>x?`<em class="nuove">${x}</em>`:'')(p==='#'?window.ON?.daFare().scambi:p==='%'?(f=>f?f.amici+f.gruppi:0)(window.ON?.daFare()):0)}</button>`).join('');
+  $('bar').innerHTML=[['','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>','Home'],['Collezione','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="14" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v12"/></svg>','Collezione'],['#','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-3-3"/><path d="M20 16H5l3 3"/></svg>','Trades'],['Wish List','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>','Wish List'],['%','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1-5h14l1 5"/><path d="M4 9a3 3 0 0 0 5 2 3 3 0 0 0 6 0 3 3 0 0 0 5-2"/><path d="M5 13v7h14v-7"/></svg>','Market'],['!',ico.ingranaggio,L('Opzioni','Settings')]].map(([p,i,n])=>`<button data-b="${p}" class="${p===(cur==='§'?'Collezione':cur.split('/')[0])?'qui':''}"><i>${i}</i>${n}${(x=>x?`<em class="nuove">${x}</em>`:'')(p==='#'?window.ON?.daFare().scambi:p==='%'?(f=>f?f.amici+f.gruppi:0)(window.ON?.daFare()):0)}</button>`).join('');
 }
 $('bar').onclick=e=>{
   esci();
@@ -712,6 +727,7 @@ function collTop(){
   return `<div class="sez"><h2>${L('Mazzi','Decks')}</h2></div><div class="decks">${mazzi().map(deckTile).join('')}<button class="deck nuovo" data-a="nd">${ico.piu}<b>${L('Nuovo mazzo','New deck')}</b></button></div>`+
     `<div class="sez"><h2>${L('Raccoglitori','Binders')}</h2></div><div class="decks">${binders().map(binderTile).join('')}<button class="binder nuovo" data-a="nb">${ico.piu}<b>${L('Nuovo raccoglitore','New binder')}</b></button></div>`+
     `<button class="row" data-a="mb"><i>${ico.scatola}</i><span><b>${L('Importa da ManaBox','Import from ManaBox')}</b><span class="mute">${L('Carica il file CSV esportato da ManaBox','Load the CSV file exported from ManaBox')}</span></span>›</button>`+
+    (window.BUSTE?`<div class="sez"><h2>${L('Sigillato','Sealed')}</h2></div>`+BUSTE.riga():'')+
     `<div class="sez"><h2>${L('Le mie cartelle','My folders')}</h2></div>`+personali().map(riga).join('')+`<button class="row" data-a="ntop"><i>${ico.cartella}</i><span><b>${L('Nuova cartella','New folder')}</b><span class="mute">${L('Per tutto quello che non è un mazzo né un raccoglitore','For anything that is not a deck or a binder')}</span></span>›</button>`+
     (conta('Collezione')?`<div class="sez"><h2>${L('Carte della collezione','Collection cards')}</h2></div>`:'');
 }
@@ -794,13 +810,13 @@ function menu(sel='',indietro){
   cur=sel;
   if(!indietro&&percorso!==null&&percorso!==sel)globalThis.history?.pushState({p:sel},'');
   percorso=sel;
-  const spec=sel==='#'||sel==='%',wl=sel.startsWith('Wish List');
+  const spec=sel==='#'||sel==='%'||sel==='§',wl=sel.startsWith('Wish List');
   document.body.classList.toggle('home',!sel);document.body.classList.toggle('spec',spec);
   $('cerca').placeholder=sel?(qui()&&!spec?L('Cerca qui','Search here'):'Cerca in questa cartella'):'Cerca una carta in tutte le liste';
   $('dest').innerHTML=(cur&&!spec?`<option value="@">Qui: ${esc(titolo(cur))}</option>`:'')+['Collezione','Mazzi','Wish List','Trade binder'].map(o=>`<option>${o}</option>`).join('');
   const up=cur.split('/').slice(0,-1).join('/'),pre=cur?cur+'/':'';
   let sub=spec?[]:folders().filter(p=>p.startsWith(pre)&&!p.slice(pre.length).includes('/')&&p!==cur);
-  const testa=cur?`<div class="testa"><button class="back" data-p="${esc(spec?'':up)}" aria-label="Indietro">${ico.indietro}</button><h2>${cur==='#'?'Trades':cur==='%'?'Marketplace':esc(cur.split('/').map(titolo).join(' › '))}</h2>${cur==='%'&&window.ON?`<button class="piu" data-on="qr" aria-label="${L('Il mio QR','My QR code')}">${ico.qr}</button>`:''}${cur==='#'?'':`<button class="piu" data-altro aria-label="Altro">${ico.altro}</button>`}</div>`:'';
+  const testa=cur?`<div class="testa"><button class="back" data-p="${esc(cur==='§'?'Collezione':spec?'':up)}" aria-label="Indietro">${ico.indietro}</button><h2>${cur==='#'?'Trades':cur==='%'?'Marketplace':cur==='§'?L('Buste e chaos draft','Packs and chaos draft'):esc(cur.split('/').map(titolo).join(' › '))}</h2>${cur==='%'&&window.ON?`<button class="piu" data-on="qr" aria-label="${L('Il mio QR','My QR code')}">${ico.qr}</button>`:''}${cur==='#'||cur==='§'?'':`<button class="piu" data-altro aria-label="Altro">${ico.altro}</button>`}</div>`:'';
   let corpo='';
   if(!cur)corpo=homeTop()+`<div class="strip">${window.ON?.striscia()||''}${window.ON?.dentro?'':avviso()}</div>`;
   else if(!spec){
@@ -818,6 +834,7 @@ function menu(sel='',indietro){
   $('trp').hidden=cur!=='#';$('mkp').hidden=cur!=='%';
   if(cur==='#')scambio();else $('trp').innerHTML='';
   if(cur==='%')mercato();else $('mkp').innerHTML='';
+  window.BUSTE?.pagina(cur==='§');
   barra();
   if($('cplus'))$('cplus').hidden=!qui()||spec;$('csug').innerHTML='';
   draw();
@@ -1708,7 +1725,7 @@ $('bord').onclick=()=>{
   $('su1').onclick=()=>{su=true;add.close();draw()};$('giu').onclick=()=>{su=false;add.close();draw()};
 };
 $('bgr').onclick=()=>scelta('Raggruppa','gruppo','');
-const qui=()=>cur&&cur!=='#';
+const qui=()=>cur&&cur!=='#'&&cur!=='§';
 function dove(go){
   if(qui())return go();
   const l=['Collezione','Trade binder','Wish List',...mazzi(),...binders().filter(p=>p!=='Trade binder')];
@@ -1717,7 +1734,7 @@ function dove(go){
 }
 function importa__(mb){$('dest').value=qui()?'@':'Collezione';$('impd').showModal();if(mb)$('file').click()}
 function azione(a){
-  const f={nd:nuovoMazzo,nb:nuovoBinder,nw:nuovaWL,
+  const f={bst:()=>{add.close();menu('§');scrollTo(0,0)},nd:nuovoMazzo,nb:nuovoBinder,nw:nuovaWL,
     scan:()=>dove(()=>serve(scan)),scrivi:()=>dove(()=>serve(scrivi)),voce:()=>dove(()=>serve(voce)),set:()=>dove(()=>serve(setCompleto)),
     lista:()=>importa__(false),mb:()=>importa__(true),
     nuova:nuovaCartella,deck:decklist,ntb:()=>nuovoBinder('Trade binder'),regola:()=>regolaDlg(cur),vend:vendute,ntop:()=>{const n=prompt(L('Nome della nuova cartella','New folder name'))?.trim().replaceAll('/','-');if(n){folders();db.folders.push(n);save();menu(cur)}},deckq:()=>{dkNome=cur.split('/').pop();decklist()},cop:copertina,col:()=>coloreBinder(cur),lingua:()=>$('lingua').onclick(),
@@ -1729,6 +1746,7 @@ function azione(a){
 }
 function collega(){add.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>azione(b.dataset.a))}
 function piuMenu(){
+  if(cur==='§')return BUSTE.aggiungi();
   let h='';
   if(cur==='Collezione'||cur.startsWith('Mazzi'))h+=`<h3>${L('Crea','Create')}</h3>`+voce_('nd',L('Nuovo mazzo','New deck'),ico.mazzo)+voce_('nb',L('Nuovo raccoglitore','New binder'),ico.binder);
   if(cur==='Trade binder')h+=`<h3>${L('Crea','Create')}</h3>`+voce_('ntb',L('Nuovo raccoglitore','New binder'),ico.binder,L('Per esempio: di valore, lingue straniere, poco valore','For example: valuable, foreign languages, low value'));
@@ -1736,7 +1754,7 @@ function piuMenu(){
   h+=`<h3>${L('Aggiungi carte','Add cards')}${qui()?' · '+esc(titolo(cur.split('/').pop())):''}</h3>`+
     voce_('scan',L('Scansiona carta','Scan card'),ico.cam)+voce_('scrivi',L('Cerca per nome','Search by name'),ico.cerca,L('Anche con il codice, es. ACR 49','Also by code, e.g. ACR 49'))+voce_('voce',L('Ricerca vocale','Voice search'),ico.mic)+
     voce_('lista',L('Importa lista','Import list'),ico.lista)+voce_('mb',L('Importa da ManaBox','Import from ManaBox'),ico.scatola)+voce_('set',L('Aggiungi set completo','Add complete set'),ico.set)+
-    `<h3>${L('Strumenti','Tools')}</h3>`+voce_('deck',L('Controlla una decklist','Check a decklist'),ico.spunta,L('Cosa hai già e cosa ti manca','What you have and what is missing'));
+    `<h3>${L('Strumenti','Tools')}</h3>`+voce_('deck',L('Controlla una decklist','Check a decklist'),ico.spunta,L('Cosa hai già e cosa ti manca','What you have and what is missing'))+voce_('bst',L('Buste e chaos draft','Packs and chaos draft'),ico.scatola,L('Buste e box chiusi, e i draft che puoi fare','Sealed packs and boxes, and the drafts you can run'));
   apri(`<h2>${L('Aggiungi','Add')}</h2>`+h);collega();
 }
 $('piuF').onclick=piuMenu;
@@ -2042,7 +2060,7 @@ function valuteDlg(){
 }
 // ---------- barra filtri / ordina / raggruppa ----------
 function barraStrumenti(){
-  const vede=!!cur&&cur!=='#'&&cur!=='%'&&!sel;
+  const vede=!!cur&&cur!=='#'&&cur!=='%'&&cur!=='§'&&!sel;
   $('tb2').hidden=!vede;document.body.classList.toggle('lista',vede);
   if(!vede)return;
   const n=nF();$('tFn').textContent=n?n+' '+L('attivi','active'):L('Nessuno','None');$('tF').classList.toggle('on',!!n);
@@ -2068,7 +2086,7 @@ async function leggiFoto(file){
 }
 function potenzia(inp){
   if(inp.dataset.sv)return;inp.dataset.sv=1;
-  const foto=inp.classList.contains('sv'),box=document.createElement('span');
+  const foto=inp.classList.contains('sv'),en=foto||inp.classList.contains('en'),box=document.createElement('span');
   box.className='svb'+(foto?'':' m');inp.replaceWith(box);box.append(inp);
   const k=document.createElement('span');k.className='svk';box.append(k);
   const metti=v=>{inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus()};
@@ -2080,14 +2098,14 @@ function potenzia(inp){
       m.classList.add('on');box.classList.add('ascolta');inp.value='';
       inp.placeholder=L('Ascolto… tocca di nuovo il microfono per fermare','Listening… tap the microphone again to stop');
       m.det=dettatura({el:m,
-        lang:foto||EN?'en-US':'it-IT',
-        onText:(p,t)=>{inp.value=foto?(inp.multi?p.join(' · '):p[p.length-1]||''):t},
+        lang:en||EN?'en-US':'it-IT',
+        onText:(p,t)=>{inp.value=en?(inp.multi?p.join(' · '):p[p.length-1]||''):t},
         onErr:()=>{inp.placeholder=L('Microfono non disponibile','Microphone not available')},
         onFine:(p,t)=>{
           m.det=null;m.classList.remove('on');box.classList.remove('ascolta');inp.placeholder=ph;
           if(!t){inp.value=prima;return}
-          if(foto&&p.length>1&&inp.multi){inp.value='';return inp.multi(p)}
-          metti(foto?p[p.length-1]||'':t);
+          if(en&&p.length>1&&inp.multi){inp.value='';return inp.multi(p)}
+          metti(en?p[p.length-1]||'':t);
         }
       });
     };
@@ -2382,8 +2400,9 @@ fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols='+Object.keys(VALU
     db.rate=d.rates.DKK;db.rates={...db.rates,...d.rates};$('cambio').value=db.rate;save();draw();
   }).catch(()=>{});
 </script>
-<script src="online.js?v=35"></script>
-<script src="aggiorna.js?v=35"></script>
-<script src="trasloco.js?v=35"></script>
+<script src="online.js?v=36"></script>
+<script src="buste.js?v=36"></script>
+<script src="aggiorna.js?v=36"></script>
+<script src="trasloco.js?v=36"></script>
 </body>
 </html>
