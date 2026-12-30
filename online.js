@@ -202,6 +202,20 @@ function novita(prima){
     if(!p&&a.stato==='attesa'&&!a.mia)return avviso_(L(`${a.nick} vuole essere tuo amico.`,`${a.nick} wants to be your friend.`));
     if(p?.stato==='attesa'&&p.mia&&a.stato==='amici')return avviso_(L(`${a.nick} ha accettato la tua amicizia.`,`${a.nick} accepted your friend request.`))}
 }
+// elenchi di buste lasciati per me sul server (supabase/05-consegne.sql): entrano una volta sola. Si segnano come presi quando la collezione è salvata online
+let conVisto='';
+async function consegne(){
+  if(conVisto===st.io.id||!window.BUSTE)return;
+  let l;try{l=await rpc('consegne')}catch(e){if(e.codice==='RETE')throw e;conVisto=st.io.id;return}
+  let nuove=0,resta=false;
+  for(const x of l||[]){
+    if(!db.cons?.includes(x.id)){nuove+=BUSTE.ricevi(x.id,x.cosa);resta=true}
+    else if(meta().sig===firma(db))await rpc('consegna_presa',{p_id:x.id});
+    else resta=true;
+  }
+  if(!resta)conVisto=st.io.id;
+  if(nuove)avviso_(L(`Ho aggiunto ${nuove} buste al tuo elenco: le trovi in Collezione, Sigillato.`,`Added ${nuove} packs to your list: find them in Collection, Sealed.`));
+}
 function giro(){
   if(inCorso){ancora=true;return carico}
   if(!dentro()||document.hidden)return Promise.resolve();
@@ -214,7 +228,7 @@ function giro(){
       if(await leggiGruppi())cambia=true;
       await sincronizza();
       if(await vetrine())cambia=true;
-      if(!fermo){await applica();await pubblica()}
+      if(!fermo){await applica();await pubblica();await consegne()}
       if(await pubblici())cambia=true;
     }catch(e){if(e instanceof Errore){if(errore!==e.codice)cambia=true;errore=e.codice}else{console.error(e);errore='SERVER'}}
     finally{inCorso=false}

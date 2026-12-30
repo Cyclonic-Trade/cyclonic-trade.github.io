@@ -1,5 +1,7 @@
 // Buste e box sigillati, con le proposte di chaos draft (versione 36).
-// db.buste = [{id,s,n,y,t,b,q,k}]: sigla del set, nome, anno, tipo di busta (TIPIB), b = buste in ogni box (0 = busta singola), q = quanti, k = da tenere chiusa.
+// db.buste = [{id,s,n,y,t,b,q,k}]: sigla del set, nome, anno, tipo di busta (TIPIB), b = buste in ogni box (0 = busta singola), q = quanti, k = da tenere chiusa,
+//   p = luogo (paese o casa), c = contenitore (testo o una sigla di CONT), l = lingua se non inglese, nt = nota, v = da verificare.
+// db.bposti = luoghi proposti nei menu.
 // db.btemi = temi scelti a mano per un set (sigla -> lettere); db.bset = ultime scelte del tavolo; db.drafts = draft fatti, con i movimenti per rimettere le buste.
 // Tutto resta privato: niente di questo va nella vetrina degli amici.
 (()=>{
@@ -121,7 +123,7 @@ mid|Innistrad: Midnight Hunt|2021|Innistrad|odct
 vow|Innistrad: Crimson Vow|2021|Innistrad|odt
 neo|Kamigawa: Neon Dynasty|2022|Kamigawa|anedh
 snc|Streets of New Capenna|2022|New Capenna|mg
-clb|Commander Legends: Battle for Baldur's Gate|2022|Dungeons & Dragons|hpfu|20
+clb|Commander Legends: Battle for Baldur's Gate|2022|Dungeons & Dragons|qhpfu|20
 dmu|Dominaria United|2022|Dominaria|hm
 bro|The Brothers' War|2022|Dominaria|aw
 one|Phyrexia: All Will Be One|2023|Mirrodin|aog||toxic
@@ -158,7 +160,7 @@ a25|Masters 25|2018||r
 uma|Ultimate Masters|2018||rc
 2xm|Double Masters|2020||ra
 2x2|Double Masters 2022|2022||rm
-cmm|Commander Masters|2023||rh|20
+cmm|Commander Masters|2023||qrh|20
 tsr|Time Spiral Remastered|2021|Dominaria|rv
 dmr|Dominaria Remastered|2023|Dominaria|rv
 rvr|Ravnica Remastered|2024|Ravnica|rm
@@ -171,12 +173,12 @@ mh3|Modern Horizons 3|2024||gd||energy
 cns|Conspiracy|2014|Fiora|w
 cn2|Conspiracy: Take the Crown|2016|Fiora|w
 bbd|Battlebond|2018||w
-cmr|Commander Legends|2020||h|20
+cmr|Commander Legends|2020||qh|20
 ugl|Unglued|1998||xv|10
 unh|Unhinged|2004||x
 ust|Unstable|2017||xa
 unf|Unfinity|2022||xn`;
-const LIB={};
+const LIB=Object.create(null);
 for(const r of TAV.split('\n')){const [s,n,y,w,g,c,p]=r.split('|');LIB[s]={s,n,y:+y,w:w||'',g:g||'',c:+c||0,p:p||''}}
 // lettera: [nome italiano, nome inglese, cosa aspettarsi al tavolo (it), (en)]
 const TEMI={
@@ -201,22 +203,47 @@ const TEMI={
   u:['Altri universi','Other universes','Film, fumetti, libri e videogiochi dentro Magic.','Movies, comics, books and video games inside Magic.'],
   r:['Il meglio di Magic','Best of Magic','Serie di ristampe: carte forti e sinergie curate.','Reprint sets: strong cards and polished synergies.'],
   k:['Ritorno alle basi','Back to basics','Serie base, regole semplici: ideale con chi è alle prime armi.','Core sets with simple rules: ideal with newer players.'],
+  q:['Serata Commander','Commander night','Buste pensate per il Commander, piene di creature leggendarie.','Packs made for Commander, full of legendary creatures.'],
   x:['Serata assurda','Silly night','Serie umoristiche: regole folli e tante risate.','Joke sets: wild rules and plenty of laughs.']
 };
 const TIPIB={d:['Draft Booster','Draft Booster'],p:['Play Booster','Play Booster'],s:['Set Booster','Set Booster'],c:['Collector Booster','Collector Booster'],j:['Jumpstart o altro','Jumpstart or other']};
 const DABOX={d:36,p:30,s:30,c:12,j:24};
-const ZITTE=['j']; // buste che non si possono draftare
+const DA24=['mma','mm2','mm3','ema','ima','a25','uma','2xm','2x2','cmm','cmr','clb','mb1','mb2'];
+const ZITTE=['j','c']; // buste che non si possono draftare
 const nb=n=>n+' '+(n===1?L('busta','pack'):L('buste','packs'));
 const nbx=n=>n+' box';
 const IB=svg('<path d="M6 4h12v16H6z"/><path d="M6 7h12M6 17h12"/><path d="M12 9.5l1 1.9 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L9 11.7l2-.3z"/>');
 const icona=s=>`<img class="bsi" src="https://svgs.scryfall.io/sets/${encodeURIComponent(s)}.svg" alt="" onerror="this.remove()">`;
 const lista=()=>Array.isArray(db.buste)?db.buste:db.buste=[];
 const intero=(v,a,b,d)=>{v=parseInt(v);return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
-const opzioni=()=>{const o=db.bset||{};return{n:intero(o.n,2,16,8),per:intero(o.per,1,6,3),box:o.box!==false,nomi:String(o.nomi||'')}};
+const opzioni=()=>{const o=db.bset||{};return{n:intero(o.n,2,16,8),per:intero(o.per,1,6,3),box:o.box!==false,nomi:String(o.nomi||''),p:pulito(o.p),c:pulito(o.c),pre:intero(o.pre,0,48,0),bl:intero(o.bl,4,16,8),min:intero(o.min,0,4,2),prot:o.prot!==false,abb:o.abb!==false,mx:Math.max(0,+o.mx||0)}};
 const imposta=(k,v)=>{db.bset={...opzioni(),[k]:v};save()};
 const temiDi=s=>db.btemi?.[s]??LIB[s]?.g??'';
 const mescola=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};
 const buste=x=>x.q*(x.b||1);
+const CONT={sealed_box:['Box sigillati','Sealed boxes'],open_box_full:['Box aperti ma pieni','Opened but full boxes'],open_box:['Box aperti','Opened boxes'],draft_bundle:['Blocchi da draft','Draft bundles'],loose_pile:['Buste sfuse','Loose packs'],mixed_box:['Box misto','Mixed box'],chaos_draft:['Chaos draft pronto','Prepared chaos draft']};
+const nomeC=c=>{const m=String(c||'').match(/^([a-z_]+?)(?:_(\d+))?$/),k=m&&CONT[m[1]];return k?L(...k)+(m[2]?' '+m[2]:''):String(c||'')};
+const pulito=(v,n=60)=>typeof v==='string'||typeof v==='number'?String(v).replace(/[<>"]/g,'').replace(/\s+/g,' ').trim().slice(0,n):'';
+const posti=()=>[...new Set([...(Array.isArray(db.bposti)?db.bposti:[]),...lista().map(x=>x.p)].filter(x=>x&&typeof x==='string'))];
+const contenitori=()=>[...new Set(lista().map(x=>x.c).filter(Boolean))];
+// ---------- valore: prezzi-buste.json (trend Cardmarket in euro, aggiornato sul sito); quello scritto a mano (x.e, a busta) vince ----------
+let PZ={p:{}};
+const daListino=(s,t,b)=>+PZ.p?.[s+'|'+t+(b?'|b':'')]?.[0]||0;
+const valB=x=>+x.e>0?+x.e:x.b&&daListino(x.s,x.t,1)?daListino(x.s,x.t,1)/x.b:daListino(x.s,x.t)||0; // una busta
+const valR=x=>valB(x)*buste(x);
+fetch('prezzi-buste.json').then(r=>r.ok?r.json():null).then(d=>{if(d?.p){PZ=d;if(cur==='§'&&!add.open)pagina(true)}}).catch(()=>{});
+let ordB='y';
+const SENZA='-'; // filtro: buste senza luogo
+const nelPosto=(x,p)=>!p||(p===SENZA?!x.p:x.p===p);
+const stessa=(a,b)=>a.s===b.s&&a.t===b.t&&(a.b||0)===(b.b||0)&&!!a.k===!!b.k&&['p','c','l','e'].every(f=>(a[f]||'')===(b[f]||''));
+const nuovoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const unisciNote=(a,b)=>[...new Set([a,b].filter(Boolean))].join(' · ').slice(0,300);
+// righe diventate uguali dopo una modifica: se ne fa una sola
+function compatta(){
+  const l=lista(),out=[];
+  for(const x of l){const u=out.find(i=>stessa(i,x));if(u){u.q+=x.q;const n=unisciNote(u.nt,x.nt);if(n)u.nt=n;if(x.v)u.v=true}else out.push(x)}
+  db.buste=out;
+}
 
 // ---------- elenco delle serie: tabella qui sopra più quelle di Scryfall (serie nuove o rare) ----------
 let caricate=null;
@@ -248,11 +275,9 @@ function leggiLista(t){
     return{r,q:Math.min(q,999),b,t:tp,l,s:l[0]&&l[0].v>=1?l[0].s:''};
   });
 }
-const tipoDi=x=>x.y>=2024?'p':'d';
-function metti_(s,t,b,q,tieni){
-  const x=LIB[s],l=lista(),k=tieni??t==='c';
-  const u=l.find(i=>i.s===s&&i.t===t&&(i.b||0)===b&&!!i.k===k);
-  u?u.q+=q:l.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),s,n:x.n,y:x.y,t,b,q,k});
+const tipoDi=x=>x.y>=2024&&!['rvr','mb2'].includes(x.s)?'p':'d';
+function metti_(s,t,b,q,x={}){
+  const y=LIB[s];lista().push({id:nuovoId(),s,n:y.n,y:y.y,t,b,q,k:!!x.k,...Object.fromEntries(['p','c','l','e','nt','v'].filter(f=>x[f]).map(f=>[f,x[f]]))});
 }
 
 // ---------- pagina ----------
@@ -261,135 +286,244 @@ function pagina(si){
   const p=$('bsp');p.hidden=!si;if(!si){p.innerHTML='';return}
   p.innerHTML=`<div class="tabs">${[['scorta',L('Le mie buste','My packs')],['draft','Chaos draft'],['fatti',L('Draft fatti','Past drafts')]].map(([k,n])=>`<button class="chip ${k===vista?'on':''}" data-bt="${k}">${n}</button>`).join('')}</div>`+
     (vista==='draft'?tav?tavoloHtml():propHtml():vista==='fatti'?fattiHtml():scortaHtml());
-  for(const [id,k,a,b] of [['bn','n',2,16],['bper','per',1,6]])if($(id))$(id).onchange=e=>{imposta(k,intero(e.target.value,a,b,opzioni()[k]));pagina(true)};
-  if($('bbox'))$('bbox').onchange=e=>{imposta('box',e.target.checked);pagina(true)};
+  for(const [id,k,a,b] of [['bn','n',2,16],['bper','per',1,6],['bpre','pre',0,48],['bbl','bl',4,16],['bmin','min',0,4]])if($(id))$(id).onchange=e=>{imposta(k,intero(e.target.value,a,b,opzioni()[k]));pagina(true)};
+  for(const [id,k] of [['bbox','box'],['bprot','prot'],['babb','abb']])if($(id))$(id).onchange=e=>{imposta(k,e.target.checked);pagina(true)};
+  if($('bmx'))$('bmx').onchange=e=>{imposta('mx',Math.max(0,parseFloat(e.target.value.replace(',','.'))||0)/tasso(vv().main));pagina(true)};
+  if($('bfil'))$('bfil').ontoggle=e=>{filtriAperti=e.target.open};
+  p.querySelectorAll('.bgr_').forEach(e=>e.onchange=()=>{mieiGiri=giriB();mieiGiri[+e.dataset.g]=e.value;pagina(true)});
+  if($('bmm')){mioM=$('bmm').value;$('bmm').onchange=e=>{mioM=e.target.value}}
+  if($('bor'))$('bor').onchange=e=>{ordB=e.target.value;pagina(true)};
+  if($('bdc'))$('bdc').onchange=e=>{imposta('c',e.target.value);pagina(true)};
+  if($('bfc'))$('bfc').onchange=e=>{filtro.c=e.target.value;pagina(true)};
   if($('bnomi'))$('bnomi').onchange=e=>imposta('nomi',e.target.value.slice(0,400));
 }
 const rif=()=>{if(cur==='§')pagina(true)};
+let filtro={p:'',c:'',s:''};
+const passaB=x=>nelPosto(x,filtro.p)&&(!filtro.c||x.c===filtro.c)&&(!filtro.s||(filtro.s==='k'?x.k:filtro.s==='a'?!x.k:x.v));
+const nomeP=p=>p===SENZA?L('Senza luogo','No place'):p;
+const chipP=(sel_,att,da)=>{const n=p=>da.filter(x=>nelPosto(x,p)).reduce((t,x)=>t+buste(x),0),v=[...posti(),...(da.some(x=>!x.p)?[SENZA]:[])];return !posti().length?'':`<div class="chips">${['',...v].map(p=>`<button class="chip ${sel_===p?'on':''}" ${att}="${esc(p)}" data-nt>${p?esc(nomeP(p)):L('Tutti i luoghi','All places')} ${n(p)}</button>`).join('')}</div>`};
+const selC=(id,v)=>contenitori().length?`<label class="f1n">${L('Contenitore','Container')}<select id="${id}" data-nt><option value="">${L('Tutti','All')}</option>${contenitori().map(c=>`<option value="${esc(c)}" ${c===v?'selected':''}>${esc(nomeC(c))}</option>`).join('')}</select></label>`:'';
+const LUC=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),APE=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>');
+function valHtml(l){
+  const v=l.reduce((t,x)=>t+valR(x),0),no=l.filter(x=>!valB(x)).reduce((t,x)=>t+buste(x),0);if(!v)return '';
+  return `<p>${L('Valore','Value')}: <b class="bvl">${fv(v)}</b>${v2(v)?` <span class="mute">${v2(v)}</span>`:''}${no?` <span class="mute">· ${L(`${no} senza prezzo`,`${no} without price`)}</span>`:''}</p>${PZ.d?`<p class="mute">${L('Trend Cardmarket del','Cardmarket trend of')} ${esc(new Date(PZ.d).toLocaleDateString(EN?'en-GB':'it-IT'))}. ${L('È unico per tutte le lingue: se una busta vale diverso, scrivilo nella sua scheda.','It is the same for all languages: if a pack is worth something else, write it on its page.')}</p>`:''}`;
+}
 function scortaHtml(){
-  const l=lista();
-  if(!l.length)return vuotoM(IB,L('Metti qui le tue buste e i box ancora chiusi. Poi l\'app guarda cosa hai e ti propone i chaos draft che puoi fare.','Put your sealed packs and boxes here. The app then looks at what you own and suggests the chaos drafts you can run.'))+`<button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button>`;
-  const sing=l.filter(x=>!x.b).reduce((t,x)=>t+x.q,0),box=l.filter(x=>x.b).reduce((t,x)=>t+x.q,0),tot=l.reduce((t,x)=>t+buste(x),0);
+  const tutte=lista();
+  if(!tutte.length)return vuotoM(IB,L('Metti qui le tue buste e i box ancora chiusi. Poi l\'app guarda cosa hai e ti propone i chaos draft che puoi fare.','Put your sealed packs and boxes here. The app then looks at what you own and suggests the chaos drafts you can run.'))+`<button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button>`;
+  if(filtro.p&&!tutte.some(x=>nelPosto(x,filtro.p))&&!posti().includes(filtro.p))filtro.p='';if(filtro.c&&!contenitori().includes(filtro.c))filtro.c='';
+  const ver=tutte.filter(x=>x.v).length;if(filtro.s==='v'&&!ver)filtro.s='';
+  const l=tutte.filter(passaB),sing=l.filter(x=>!x.b).reduce((t,x)=>t+x.q,0),box=l.filter(x=>x.b).reduce((t,x)=>t+x.q,0),tot=l.reduce((t,x)=>t+buste(x),0),tieni=l.filter(x=>x.k).reduce((t,x)=>t+buste(x),0);
   const g={};for(const x of l)(g[x.s]??=[]).push(x);
-  return `<section class="blocco"><div class="tre bstat"><div><b>${sing}</b>${L('buste sciolte','loose packs')}</div><div><b>${box}</b>box</div><div><b>${Object.keys(g).length}</b>${L('serie diverse','different sets')}</div></div><p class="mute">${L('In tutto','In total')}: ${nb(tot)}${L(', contando quelle nei box',', counting those inside boxes')}.</p><button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button></section>`+
-    Object.entries(g).sort((a,b)=>b[1][0].y-a[1][0].y||a[1][0].n.localeCompare(b[1][0].n)).map(([s,r])=>`<section class="blocco bser"><div class="bst"><span class="bspk">${icona(s)}</span><div><b data-nt>${esc(r[0].n)}</b><span class="mute">${+r[0].y||''}${[...temiDi(s)].slice(0,3).map(k=>TEMI[k]?' · '+L(TEMI[k][0],TEMI[k][1]):'').join('')}</span></div></div>`+
-      r.map(x=>`<div class="brg"><button class="bnm" data-bi="${esc(x.id)}"><b>${x.b?L(`Box da ${+x.b}`,`Box of ${+x.b}`):L('Buste','Packs')}</b><span class="mute">${L(...(TIPIB[x.t]||TIPIB.j))}${x.k?' · '+L('da tenere','keeping'):''}</span></button><button data-bq="-1" data-id="${esc(x.id)}" aria-label="${L('Una in meno','One less')}">−</button><b class="bq">${+x.q}</b><button data-bq="1" data-id="${esc(x.id)}" aria-label="${L('Una in più','One more')}">+</button></div>`).join('')+`</section>`).join('');
+  return `<button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button>`+chipP(filtro.p,'data-fp',tutte)+`<div class="chips">${[['',L('Tutte','All')],['a',L('Da giocare','To play')],['k',L('Da tenere','Keeping')],...(ver?[['v',L('Da verificare','To check')+' '+ver]]:[])].map(([k,n])=>`<button class="chip ${filtro.s===k?'on':''}" data-fs="${k}">${n}</button>`).join('')}</div>`+`<div class="f2">${selC('bfc',filtro.c)}<label class="f1n">${L('Ordina per','Sort by')}<select id="bor">${[['y',L('Anno','Year')],['q',L('Quante ne ho','How many I have')],['e',L('Valore a busta','Value per pack')],['n',L('Nome della serie','Set name')]].map(([k,n])=>`<option value="${k}" ${k===ordB?'selected':''}>${n}</option>`).join('')}</select></label></div>`+
+    `<section class="blocco"><div class="tre bstat"><div><b>${sing}</b>${L('buste sciolte','loose packs')}</div><div><b>${box}</b>box</div><div><b>${Object.keys(g).length}</b>${L('serie diverse','different sets')}</div></div><p class="mute">${L('In tutto','In total')}: ${nb(tot)}${L(', contando quelle nei box',', counting those inside boxes')}${tieni?L(`. Da tenere: ${tieni}`,`. Keeping: ${tieni}`):''}.</p>${valHtml(l)}${l.length?`<button data-ba="massa">${L('Cambia tutte quelle mostrate','Change everything shown')}</button>`:''}</section>`+
+    (l.length?'':vuotoM(IB,L('Nessuna busta con questi filtri.','No packs match these filters.')))+
+    Object.entries(g).sort((a,b)=>(ordB==='q'?b[1].reduce((t,x)=>t+buste(x),0)-a[1].reduce((t,x)=>t+buste(x),0):ordB==='e'?Math.max(...b[1].map(valB))-Math.max(...a[1].map(valB)):ordB==='n'?0:b[1][0].y-a[1][0].y)||a[1][0].n.localeCompare(b[1][0].n)).map(([s,r])=>`<section class="blocco bser"><div class="bst"><span class="bspk">${icona(s)}</span><div><b data-nt>${esc(r[0].n)}</b><span class="mute">${+r[0].y||''} · ${nb(r.reduce((t,x)=>t+buste(x),0))}</span></div></div>`+
+      r.map(x=>`<div class="brg"><button class="bnm" data-bi="${esc(x.id)}"><b>${x.b?L(`Box da ${+x.b}`,`Box of ${+x.b}`):L('Buste','Packs')}${x.l?` <em>${esc(x.l.toUpperCase())}</em>`:''}${x.v?` <em class="ver">${L('da verificare','to check')}</em>`:''}</b><span class="mute">${L(...(TIPIB[x.t]||TIPIB.j))}${valB(x)?` · ${fv(x.b?valB(x)*x.b:valB(x))}`:''}</span><span class="mute" data-nt>${[x.p,nomeC(x.c)].filter(Boolean).map(esc).join(' · ')}</span></button><button data-bk="${esc(x.id)}" class="blk ${x.k?'on':''}" aria-pressed="${!!x.k}" aria-label="${L('Da tenere chiusa','Keep sealed')}">${x.k?LUC:APE}</button><button data-bq="-1" data-id="${esc(x.id)}" aria-label="${L('Una in meno','One less')}">−</button><b class="bq">${+x.q}</b><button data-bq="1" data-id="${esc(x.id)}" aria-label="${L('Una in più','One more')}">+</button></div>`).join('')+`</section>`).join('');
+}
+// menu dei luoghi: quelli già usati più uno nuovo
+const selP=(id,v,extra='',altri=[])=>`<select id="${id}" class="bsp_" data-nt>${extra}<option value="" ${v===''?'selected':''}>${L('Senza luogo','No place')}</option>${[...new Set([...posti(),...altri])].map(p=>`<option value="${esc(p)}" ${p===v?'selected':''}>${esc(p)}</option>`).join('')}<option value="+">${L('Nuovo luogo…','New place…')}</option></select>`;
+function attivaP(dentro){
+  dentro.querySelectorAll('.bsp_').forEach(e=>{let prima=e.value;e.addEventListener('change',()=>{
+    if(e.value==='+'){
+      const n=pulito(prompt(L('Nome del luogo, per esempio un paese o una casa','Name of the place, for example a country or a house'))||'',40);
+      if(!n||['+','=',SENZA].includes(n)){e.value=prima;return}
+      if(![...e.options].some(o=>o.value===n)){(db.bposti??=[]).push(n);save();document.querySelectorAll('.bsp_').forEach(o=>o.add(new Option(n,n),o.options.length-1))}
+      e.value=n;
+    }
+    prima=e.value;
+  })});
+}
+function massa(){
+  const l=lista().filter(passaB),n=l.reduce((t,x)=>t+buste(x),0),ug=`<option value="=" selected>${L('Lascia com\'è','Leave as is')}</option>`;
+  apri(`<h2>${L('Cambia tutte quelle mostrate','Change everything shown')}</h2><p class="mute">${L(`Vale per le ${nb(n)} che vedi adesso con i filtri scelti.`,`Applies to the ${nb(n)} you see now with the chosen filters.`)}</p><div class="f1"><label>${L('Luogo','Place')}${selP('mp','=',ug)}</label><label>${L('Da tenere chiuse','Keep sealed')}<select id="mk">${ug}<option value="1">${L('Sì, non usarle nei draft','Yes, do not use in drafts')}</option><option value="0">${L('No, si possono giocare','No, they can be played')}</option></select></label></div><button class="oro" id="mok" style="margin-top:14px">${L('Cambia','Change')}</button>`);
+  attivaP(add);
+  $('mok').onclick=()=>{
+    const p=$('mp').value,k=$('mk').value;if(p==='='&&k==='=')return add.close();
+    const ids=new Set(l.map(x=>x.id));copia();
+    for(const x of lista())if(ids.has(x.id)){if(p!=='='){if(p)x.p=p;else delete x.p}if(k!=='=')x.k=k==='1'}
+    compatta();tav=null;save();add.close();rif();dillo(L('Fatto.','Done.'));
+  };
 }
 
-// ---------- proposte ----------
-const chiaveB=x=>x.s+'|'+x.t;
-// tutte le buste che si possono aprire, una voce per busta
-function riserva(){
-  const o=opzioni(),l=[];
+// ---------- draft ----------
+// Un tavolo ha tanti giri quante buste a testa. Ogni giro è un blocco (la stessa serie per tutti: 's:clb') oppure libero ('*': buste diverse).
+// m = come si scelgono le buste dei giri liberi: 'caos', 'tempo', 't:<tema>', 'w:<mondo>'.
+const chiaveB=x=>[x.s,x.t,x.p||'',x.c||'',x.l||''].join('|');
+const giocabile=x=>!ZITTE.includes(x.t);
+// tutte le buste che si possono aprire con i filtri scelti, una voce per busta, senza protezioni
+function libere(o=opzioni()){
+  const l=[];
   for(const x of lista()){
-    if(x.k||ZITTE.includes(x.t)||x.b&&!o.box)continue;
-    for(let i=0;i<Math.min(buste(x),400);i++)l.push({s:x.s,n:x.n,y:x.y,t:x.t,k:chiaveB(x)});
+    if(x.k||!giocabile(x)||x.b&&!o.box||!nelPosto(x,o.p)||o.c&&x.c!==o.c)continue;
+    const v=valB(x);if(o.mx&&v>o.mx)continue;
+    for(let i=0;i<Math.min(buste(x),400);i++)l.push({s:x.s,n:x.n,y:x.y,t:x.t,p:x.p||'',l:x.l||'',b:x.b?1:0,e:v,k:chiaveB(x)});
   }
   return l;
 }
+const quanteDi=l=>{const n={};for(const x of l)n[x.s]=(n[x.s]||0)+1;return n};
+const possedute=()=>{const n={};for(const x of lista())if(giocabile(x))n[x.s]=(n[x.s]||0)+buste(x);return n}; // anche quelle da tenere e in altri luoghi
+// quante buste di una serie restano ferme: blocchi completi fino a un draft intero, e comunque un minimo per serie
+const ferme=(tot,o)=>Math.max(o.prot?Math.min(o.bl*3,Math.floor(tot/o.bl)*o.bl):0,o.min);
+// le buste che avanzano dalle protezioni. Con un contenitore scelto non si protegge niente: lo ha già deciso la persona
+function riserva(o=opzioni(),l=libere(o),usate=[]){
+  const u=new Set(usate),resto=l.filter(x=>!u.has(x));if(o.c)return resto;
+  const tot=possedute(),tolte=quanteDi(usate),g={},out=[];
+  for(const x of sciolteUltime(resto))(g[x.s]??=[]).push(x);
+  for(const s in g){const n=(tot[s]||0)-(tolte[s]||0);out.push(...g[s].slice(-Math.max(0,n-ferme(n,o)) || g[s].length))}
+  return out;
+}
+const sciolteUltime=l=>mescola([...l]).sort((a,b)=>b.b-a.b); // si prende dal fondo: prima le sciolte, poi i box
 const mondo=s=>LIB[s]?.w||'';
 const vicine=(a,b)=>a===b?6:(mondo(a)&&mondo(a)===mondo(b)?3:0)+[...temiDi(a)].filter(t=>temiDi(b).includes(t)).length+(Math.abs((LIB[a]?.y||0)-(LIB[b]?.y||0))<=2?.5:0);
-// prende buste un po' da ogni serie, così nessuna fa la parte del leone
-function pesca(l,quante,max=1e9,presi={}){
-  const g={};for(const x of mescola([...l]))(g[x.s]??=[]).push(x);
-  const out=[];
+// una busta per serie a ogni passata, così sono il più possibile diverse; con "abb" escono più facilmente le serie di cui ce ne sono di più
+function pesca(l,quante,{max=1e9,presi={},abb=opzioni().abb}={}){
+  const g={},out=[];for(const x of sciolteUltime(l))(g[x.s]??=[]).push(x);
   while(out.length<quante){
-    const c=mescola(Object.keys(g).filter(s=>g[s].length&&(presi[s]||0)<max)).sort((a,b)=>(presi[a]||0)-(presi[b]||0));if(!c.length)break;
-    out.push(g[c[0]].pop());presi[c[0]]=(presi[c[0]]||0)+1;
+    const ok=Object.keys(g).filter(s=>g[s].length&&(presi[s]||0)<max);if(!ok.length)break;
+    const minimo=Math.min(...ok.map(s=>presi[s]||0)),c=ok.filter(s=>(presi[s]||0)===minimo);
+    let r=Math.random()*c.reduce((t,s)=>t+(abb?g[s].length**2:1),0),s=c[c.length-1];
+    for(const k of c){r-=abb?g[k].length**2:1;if(r<0){s=k;break}}
+    out.push(g[s].pop());presi[s]=(presi[s]||0)+1;
   }
   return out;
 }
 // quante buste adatte ci sono, senza contarne più di max per serie: un box intero da solo non fa un tema
-const contate=(l,max)=>{const n={};for(const x of l)n[x.s]=(n[x.s]||0)+1;return Object.values(n).reduce((t,v)=>t+Math.min(v,max),0)};
+const contate=(l,max)=>Object.values(quanteDi(l)).reduce((t,v)=>t+Math.min(v,max),0);
 const serieIn=l=>new Set(l.map(x=>x.s));
-function filo(m,l){ // buste adatte a un tema ('t:o') o a un mondo ('w:Ravnica')
-  const v=m.slice(2);return m[0]==='w'?l.filter(x=>mondo(x.s)===v):l.filter(x=>temiDi(x.s).includes(v));
-}
+const adatta=(m,s)=>m[0]==='w'?mondo(s)===m.slice(2):temiDi(s).includes(m.slice(2));
+const nomeS=s=>LIB[s]?.n||lista().find(i=>i.s===s)?.n||s;
 const nomeM=m=>m==='caos'?L('Chaos totale','Total chaos'):m==='misto'?L('Un po\' di tutto','A bit of everything'):m==='tempo'?L('Viaggio nel tempo','Journey through time'):m[0]==='w'?L('Viaggio a ','Journey to ')+m.slice(2):L(...TEMI[m.slice(2)]);
-const testoM=m=>m==='caos'?L('Buste pescate completamente a caso: la vera essenza del chaos draft.','Packs drawn completely at random: the true spirit of a chaos draft.'):m==='misto'?L('Il maggior numero possibile di serie diverse, distribuite in modo equilibrato.','As many different sets as possible, spread evenly.'):m==='tempo'?L('Al primo giro si aprono le buste più vecchie, all\'ultimo le più recenti.','The oldest packs open in the first round, the newest in the last.'):m[0]==='w'?L('Serie ambientate nello stesso mondo, o vicine per stile: luoghi e personaggi che si ritrovano.','Sets from the same world, or close in style: places and characters that come back.'):TEMI[m.slice(2)][L(2,3)];
+const testoM=m=>m==='caos'?L('Buste più diverse possibile, a caso per ognuno.','Packs as different as possible, random for everyone.'):m==='tempo'?L('Al primo giro si aprono le buste più vecchie, all\'ultimo le più recenti.','The oldest packs open in the first round, the newest in the last.'):m[0]==='w'?L('Serie ambientate nello stesso mondo: luoghi e personaggi che si ritrovano.','Sets from the same world: places and characters that come back.'):TEMI[m.slice(2)][L(2,3)];
+const nomeP_=t=>{const b=t.giri.filter(g=>g!=='*');return !b.length?nomeM(t.m):b.length===t.giri.length?(new Set(b).size===1?L('Draft di ','Draft of ')+nomeS(b[0].slice(2)):t.tit||L('Draft a blocchi','Block draft')):L('Draft misto','Mixed draft')};
+const nomiSerie=(s,k=4)=>s.slice(0,k).map(x=>esc(nomeS(x))).join(', ')+(s.length>k?L(` e altre ${s.length-k}`,` and ${s.length-k} more`):'');
+const fili=S=>[...Object.keys(TEMI).map(t=>'t:'+t),...[...new Set([...S].map(mondo).filter(Boolean))].map(w=>'w:'+w)];
+
 function analizza(){
-  const o=opzioni(),serve=o.n*o.per,l=riserva(),S=serieIn(l),pronti=[],quasi=[];
-  const mondi=[...new Set([...S].map(mondo).filter(Boolean))];
-  for(const m of [...Object.keys(TEMI).map(t=>'t:'+t),...mondi.map(w=>'w:'+w)]){
-    const c=filo(m,l),s=serieIn(c);if(s.size<2)continue;
-    const q=contate(c,Math.ceil(serve/3))/serve,vere=Math.min(serve,contate(c,Math.ceil(serve/2)));
-    const v={m,c:vere,s:[...s],voto:Math.min(1,q)*60+Math.min(1,s.size/Math.min(6,serve))*25+(1-s.size/S.size)*15+(m[0]==='w'?4:0)};
-    if(l.length>=serve&&q>=.5)pronti.push(v);else if(q>=.35&&vere<serve)quasi.push({...v,manca:serve-vere});
+  const o=opzioni(),serve=o.n*o.per,tutte=libere(o),l=riserva(o,tutte),S=serieIn(l);
+  // blocchi: serie con almeno una busta per giocatore
+  const q=quanteDi(tutte),blocchi=Object.keys(q).filter(s=>q[s]>=o.n).sort((a,b)=>q[b]-q[a]),nb_=blocchi.reduce((t,s)=>t+Math.floor(q[s]/o.n),0);
+  // buste sciolte da tenere comprese: servono a dire cosa manca per finire un blocco
+  const qs={};for(const x of lista())if(giocabile(x)&&nelPosto(x,o.p)&&(!o.c||x.c===o.c)&&!(x.b&&x.k))qs[x.s]=(qs[x.s]||0)+buste(x);
+  const interi=[],mancano=[];
+  for(const s of blocchi)if(q[s]>=serve)interi.push({giri:Array(o.per).fill('s:'+s),s:[s]});
+  if(o.per>1)for(const m of fili(new Set(Object.keys(qs)))){
+    const ss=Object.keys(qs).filter(s=>adatta(m,s)),pieni=blocchi.filter(s=>adatta(m,s));
+    const giri=[];for(let k=0;giri.length<o.per&&k<o.per;k++)for(const s of pieni)if(giri.length<o.per&&q[s]>=(k+1)*o.n)giri.push('s:'+s);
+    if(giri.length===o.per&&new Set(giri).size>1)interi.push({giri,m,s:[...new Set(giri)].map(g=>g.slice(2)),v:new Set(giri).size});
+    else if(ss.length>1&&new Set(giri).size<o.per){
+      const pz=ss.flatMap(s=>Array.from({length:Math.ceil(qs[s]/o.n)},(_,k)=>({s,ho:Math.min(o.n,qs[s]-k*o.n)}))).sort((a,b)=>b.ho-a.ho).slice(0,o.per),man=pz.length<o.per?1e9:pz.reduce((t,x)=>t+o.n-x.ho,0);
+      if(man>0&&man<=o.n&&new Set(pz.map(x=>x.s)).size>1)mancano.push({m,man,pz});
+    }
+  }
+  const visti=[];const intUnici=interi.sort((a,b)=>(b.v||0)-(a.v||0)).filter(x=>{const k=[...x.giri].sort().join();if(visti.includes(k))return false;visti.push(k);return true});
+  // chaos con un filo conduttore
+  const pronti=[];
+  if(l.length>=serve)for(const m of fili(S)){
+    const c=l.filter(x=>adatta(m,x.s)),s=serieIn(c);if(s.size<3)continue;
+    const p=contate(c,Math.ceil(serve/3))/serve,vere=Math.min(serve,contate(c,Math.ceil(serve/2)));
+    if(p>=.5)pronti.push({m,c:vere,s:[...s],voto:Math.min(1,p)*60+Math.min(1,s.size/Math.min(6,serve))*25+(1-s.size/S.size)*15+(m[0]==='w'?4:0)});
   }
   const scelti=[];
   for(const v of pronti.sort((a,b)=>b.voto-a.voto)){
     // due fili con quasi le stesse serie sarebbero lo stesso draft
     if(scelti.some(x=>{const c=v.s.filter(s=>x.s.includes(s)).length;return c/new Set([...v.s,...x.s]).size>.8}))continue;
-    scelti.push(v);if(scelti.length===6)break;
+    scelti.push(v);if(scelti.length===5)break;
   }
-  return{o,serve,l,S,scelti,quasi:quasi.sort((a,b)=>a.manca-b.manca||b.voto-a.voto).slice(0,3)};
+  return{o,serve,tutte,l,S,q,blocchi,nb:nb_,interi:[...intUnici.filter(x=>x.m).slice(0,5),...intUnici.filter(x=>!x.m).slice(0,5)],mancano:mancano.sort((a,b)=>a.man-b.man).filter((x,i,a)=>a.findIndex(y=>y.pz.map(z=>z.s).sort().join()===x.pz.map(z=>z.s).sort().join())===i).slice(0,6),scelti};
 }
-const nomiSerie=(s,k=4)=>s.slice(0,k).map(x=>esc(LIB[x]?.n||lista().find(i=>i.s===x)?.n||x)).join(', ')+(s.length>k?L(` e altre ${s.length-k}`,` and ${s.length-k} more`):'');
+const giriB=()=>{const o=opzioni();return Array.from({length:o.per},(_,i)=>mieiGiri[i]||'*')};
+let mieiGiri=[],mioM='caos';
 function propHtml(){
-  const a=analizza(),{o,serve,l,S}=a;
-  let h=`<section class="blocco"><div class="f2"><label>${L('Giocatori','Players')}<input id="bn" type="number" inputmode="numeric" min="2" max="16" value="${o.n}"></label><label>${L('Buste a testa','Packs each')}<input id="bper" type="number" inputmode="numeric" min="1" max="6" value="${o.per}"></label></div><div class="ck" style="margin:12px 0"><label><input type="checkbox" id="bbox" ${o.box?'checked':''}> ${L('Posso aprire anche i box','Boxes can be opened too')}</label></div><p class="mute">${L('Servono','You need')} <b>${nb(serve)}</b>. ${L('Ne hai','You have')} <b>${l.length}</b> ${L(`da giocare, di ${S.size} serie`,`to play with, from ${S.size} sets`)}.</p></section>`;
-  if(!l.length)return h+vuotoM(IB,L('Prima aggiungi qualche busta da giocare.','Add some packs to play with first.'))+`<button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button>`;
+  const a=analizza(),{o,serve,tutte,l,S,q}=a,box=(id,v,t)=>`<label><input type="checkbox" id="${id}" ${v?'checked':''}> ${t}</label>`;
+  const giocab=lista().filter(x=>!x.k&&giocabile(x));
+  let h=chipP(o.p,'data-dp',giocab)+`<section class="blocco"><div class="tre3"><label>${L('Giocatori','Players')}<input id="bn" type="number" inputmode="numeric" min="2" max="16" value="${o.n}"></label><label>${L('Buste a testa','Packs each')}<input id="bper" type="number" inputmode="numeric" min="1" max="6" value="${o.per}"></label><label>${L('Buste premio','Prize packs')}<input id="bpre" type="number" inputmode="numeric" min="0" max="48" value="${o.pre}"></label></div>`+
+    `<details id="bfil" ${filtriAperti?'open':''}><summary>${L('Cosa posso usare','What I can use')}</summary><div class="ck" style="margin:12px 0">${box('bbox',o.box,L('Aprire anche i box','Open boxes too'))}${box('bprot',o.prot,L(`Non rompere i blocchi da ${o.bl}`,`Keep blocks of ${o.bl} whole`))}${box('babb',o.abb,L('Usa prima le serie che ho di più','Use sets I have most of first'))}</div><div class="f2"><label>${L('Lascia sempre almeno','Always leave at least')}<select id="bmin">${[0,1,2,3,4].map(v=>`<option value="${v}" ${v===o.min?'selected':''}>${v?L(`${v} per serie`,`${v} per set`):L('Nessun limite','No limit')}</option>`).join('')}</select></label><label>${L('Un blocco è da','A block is')}<input id="bbl" type="number" inputmode="numeric" min="4" max="16" value="${o.bl}"></label><label>${L('Valore massimo a busta','Highest value per pack')} (${VALUTE[vv().main].s})<input id="bmx" inputmode="decimal" value="${o.mx?+(o.mx*tasso(vv().main)).toFixed(2):''}" placeholder="${L('nessuno','none')}"></label>${selC('bdc',o.c)}</div><p class="mute">${L('Blocchi e minimo per serie valgono per le buste diverse e per i premi. Se scegli un contenitore si usa tutto quello che c\'è dentro.','Blocks and minimum per set apply to mixed packs and prizes. If you choose a container, everything in it can be used.')}</p></details></section>`;
+  if(!tutte.length)return h+vuotoM(IB,L('Nessuna busta da giocare con questi filtri.','No packs to play with these filters.'))+`<button class="oro" data-ba="agg">${L('Aggiungi buste o box','Add packs or boxes')}</button>`;
+  const nChaos=Math.floor(l.length/serve),nBl=Math.floor(a.nb/o.per);
+  h+=`<section class="blocco"><div class="tre bstat due2"><div><b>${nBl}</b>${L('draft a blocchi','block drafts')}</div><div><b>${nChaos}</b>${L('chaos draft','chaos drafts')}</div></div><p class="mute">${L(`Per ${o.n} giocatori con ${nb(o.per)} a testa. Hai ${a.nb} blocchi da ${o.n} e ${nb(l.length)} libere di ${S.size} serie per i chaos draft.`,`For ${o.n} players with ${nb(o.per)} each. You have ${a.nb} blocks of ${o.n}, and ${nb(l.length)} free from ${S.size} sets for chaos drafts.`)}${tutte.length>l.length?' '+L(`Altre ${tutte.length-l.length} sono protette.`,`Another ${tutte.length-l.length} are protected.`):''}</p></section>`;
+  // costruisci il tavolo giro per giro
+  const g=giriB(),op=a.blocchi,lib=g.filter(x=>x==='*').length;
+  h+=`<div class="sez"><h2>${L('Componi il tavolo','Build your table')}</h2></div><section class="blocco"><p class="mute" style="margin-top:0">${L('Per ogni giro scegli la stessa busta per tutti, oppure buste diverse. Puoi mescolare le due cose.','For each round pick the same pack for everyone, or different packs. You can combine both.')}</p><div class="f1">${g.map((x,i)=>`<label>${L('Giro','Round')} ${i+1}<select class="bgr_" data-g="${i}" data-nt><option value="*">${L('Buste diverse','Different packs')}</option>${op.map(s=>`<option value="s:${esc(s)}" ${x==='s:'+s?'selected':''}>${esc(nomeS(s))} (${q[s]})</option>`).join('')}</select></label>`).join('')}${lib?`<label>${L('Come scelgo le buste diverse','How to choose the different packs')}<select id="bmm">${['caos',...(lib>1?['tempo']:[]),...fili(S).filter(m=>[...S].filter(s=>adatta(m,s)).length>2)].map(m=>`<option value="${esc(m)}" ${m===mioM?'selected':''}>${esc(m==='caos'?L('A caso','At random'):nomeM(m))}</option>`).join('')}</select></label>`:''}</div><button class="oro" data-ba="componi" style="margin-top:14px">${L('Prepara il tavolo','Set up the table')}</button></section>`;
+  const r=(d,t,x,s)=>`<button class="row bpr" ${d}><i>${IB}</i><span><b>${esc(t)}</b><span class="mute">${x}</span>${s?`<small data-nt>${s}</small>`:''}</span>›</button>`;
+  h+=`<div class="sez"><h2>${L('A blocchi','In blocks')}</h2></div>`+(a.interi.map((x,i)=>r(`data-bb="${i}"`,x.m?nomeM(x.m):nomeS(x.s[0]),x.m?L('Ogni giro una serie, uguale per tutti.','One set per round, the same for everyone.'):L('La stessa serie per tutti i giri.','The same set for every round.'),x.m?x.giri.map(g=>esc(nomeS(g.slice(2)))).join(' + '):`${q[x.s[0]]} ${L('buste','packs')}`)).join('')||`<p class="mute">${L(`Non hai abbastanza blocchi da ${o.n} per ${o.per} giri.`,`You do not have enough blocks of ${o.n} for ${o.per} rounds.`)}</p>`);
+  if(a.mancano.length)h+=a.mancano.map(v=>`<div class="pos"><span><b>${esc(nomeM(v.m))}: ${L(v.man===1?'manca 1 busta':`mancano ${v.man} buste`,`${v.man} short`)}</b><small data-nt>${v.pz.map(x=>`${esc(nomeS(x.s))} ${x.ho}/${o.n}`).join(' + ')}</small></span></div>`).join('');
+  h+=`<div class="sez"><h2>Chaos draft</h2></div>`;
   if(l.length<serve){
-    const g=Math.floor(l.length/o.per);
-    h+=`<section class="blocco"><b>${L(`Mancano ${nb(serve-l.length)} per questo tavolo.`,`You are ${nb(serve-l.length)} short for this table.`)}</b><p class="mute">${g>=2?L(`Con quelle che hai puoi giocare in ${Math.min(g,16)}.`,`With what you have, ${Math.min(g,16)} can play.`):L('Prova con meno giocatori o meno buste a testa.','Try fewer players or fewer packs each.')}</p>${g>=2?`<button data-bn="${Math.min(g,16)}">${L(`Prova con ${Math.min(g,16)} giocatori`,`Try ${Math.min(g,16)} players`)}</button>`:''}</section>`;
-  }else{
-    const r=(m,s)=>`<button class="row bpr" data-bm="${esc(m)}"><i>${IB}</i><span><b>${esc(nomeM(m))}</b><span class="mute">${testoM(m)}</span>${s?`<small data-nt>${s}</small>`:''}</span>›</button>`;
-    h+=`<div class="sez"><h2>${L('Con un filo conduttore','With a common thread')}</h2></div>`+(a.scelti.length?a.scelti.map(v=>r(v.m,nomiSerie(v.s)+` · ${v.c>=serve?L('tutto a tema','fully on theme'):L(`${v.c} su ${serve} a tema, il resto completa il tavolo`,`${v.c} of ${serve} on theme, the rest fills the table`)}`)).join(''):`<p class="mute">${L('Per ora le tue serie sono poche o troppo diverse tra loro. Puoi comunque giocare a caso, qui sotto.','Your sets are too few or too different for now. You can still play at random, below.')}</p>`)+
-      `<div class="sez"><h2>${L('Alla cieca','Going in blind')}</h2></div>`+r('caos')+(S.size>2?r('misto'):'')+(o.per>1&&new Set(l.map(x=>x.y)).size>=o.per?r('tempo'):'');
-  }
-  if(a.quasi.length)h+=`<div class="sez"><h2>${L('Ci sei quasi','Almost there')}</h2></div>`+a.quasi.map(v=>`<div class="pos"><span><b>${esc(nomeM(v.m))}</b><small>${L(`Con altre ${nb(v.manca)} è tutto a tema. Hai già: `,`Add ${nb(v.manca)} and it is fully on theme. You have: `)}<span data-nt>${nomiSerie(v.s)}</span></small></span></div>`).join('');
+    const n=Math.floor(l.length/o.per),senza=riserva({...o,min:0},tutte).length,tutto=tutte.length;
+    h+=`<section class="blocco"><b>${L(`Mancano ${nb(serve-l.length)} per ${o.n} giocatori.`,`${nb(serve-l.length)} short for ${o.n} players.`)}</b><div class="duebtn" style="flex-wrap:wrap">${n>=2?`<button data-bn="${n}">${L(`Gioca in ${n}`,`Play with ${n}`)}</button>`:''}${o.min&&senza>=serve?`<button data-bl="min">${L('Usa anche le ultime buste','Use the last packs too')}</button>`:''}${o.prot&&tutto>=serve?`<button data-bl="prot">${L('Rompi i blocchi','Break up blocks')}</button>`:''}</div></section>`;
+  }else h+=r('data-bm="caos"',nomeM('caos'),testoM('caos'),L(`${serve} buste, ${Math.min(serve,S.size)} serie diverse`,`${serve} packs, ${Math.min(serve,S.size)} different sets`))+a.scelti.map(v=>r(`data-bm="${esc(v.m)}"`,nomeM(v.m),testoM(v.m),nomiSerie(v.s)+` · ${v.c>=serve?L('tutto a tema','fully on theme'):L(`${v.c} su ${serve} a tema`,`${v.c} of ${serve} on theme`)}`)).join('')+(o.per>1&&new Set(l.map(x=>x.y)).size>=o.per?r('data-bm="tempo"',nomeM('tempo'),testoM('tempo')):'');
   return h;
 }
+let filtriAperti=false;
 // ---------- il tavolo: chi apre cosa ----------
-function prepara(m){
-  const o=opzioni(),serve=o.n*o.per,l=riserva();if(l.length<serve)return null;
-  let p,tema=serve;
-  if(m==='caos'){ // ogni volta si tira a sorte la serie, poi la busta: anche chi ha un box intero vede uscire le altre
-    const g={};for(const x of l)(g[x.s]??=[]).push(x);p=[];
-    while(p.length<serve){const k=Object.keys(g),s=k[Math.floor(Math.random()*k.length)];p.push(g[s].pop());if(!g[s].length)delete g[s]}
-  }else if(m==='misto'||m==='tempo')p=pesca(l,serve);
+function prepara(m,giri,tit){
+  const o=opzioni(),tutte=libere(o);giri??=Array(o.per).fill('*');
+  const usate=[],righe=[];
+  for(const g of giri){ // prima i blocchi
+    if(g==='*'){righe.push(null);continue}
+    const u=new Set(usate),d=sciolteUltime(tutte.filter(x=>x.s===g.slice(2)&&!u.has(x))),n={};
+    for(const x of d)n[x.k]=(n[x.k]||0)+1;
+    d.sort((a,b)=>b.b-a.b||n[a.k]-n[b.k]);const p=d.slice(-o.n); // meglio tutte dallo stesso posto
+    if(p.length<o.n)return null;
+    usate.push(...p);righe.push(p);
+  }
+  const lib=giri.filter(g=>g==='*').length,serve=o.n*lib,l=riserva(o,tutte,usate);if(l.length<serve)return null;
+  let p=[],tema=0;
+  if(!serve);
+  else if(m==='caos'||m==='tempo')p=pesca(l,serve);
   else{
-    const c=filo(m,l),dentro=[...serieIn(c)],presi={},usa=(da,max)=>{const q=pesca(da,serve-p.length,max,presi);p=p.concat(q);const n=new Set(q);return da.filter(x=>!n.has(x))};
-    p=[];let core=usa(c,Math.ceil(serve/3));core=usa(core,Math.ceil(serve/2));
+    const c=l.filter(x=>adatta(m,x.s)),dentro=[...serieIn(c)],presi={},usa=(da,max)=>{const q=pesca(da,serve-p.length,{max,presi});p=p.concat(q);const n=new Set(q);return da.filter(x=>!n.has(x))};
+    let core=usa(c,Math.ceil(serve/3));core=usa(core,Math.ceil(serve/2));
     // completa con le serie più vicine a quelle del tema, poi con quello che resta
     let resto=l.filter(x=>!dentro.includes(x.s));
-    const ord=[...serieIn(resto)].map(s=>[s,dentro.reduce((t,d)=>t+vicine(s,d),0)/dentro.length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+    const ord=[...serieIn(resto)].map(s=>[s,dentro.reduce((t,d)=>t+vicine(s,d),0)/(dentro.length||1)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
     for(let k=Math.min(3,ord.length);p.length<serve&&k<=ord.length;k++)resto=usa(resto.filter(x=>ord.slice(0,k).includes(x.s)),Math.ceil(serve/3)).concat(resto.filter(x=>!ord.slice(0,k).includes(x.s)));
     usa(core.concat(resto));
     tema=p.filter(x=>dentro.includes(x.s)).length;
   }
-  let posti=Array.from({length:o.n},()=>[]);
-  if(m==='tempo'){
-    p.sort((a,b)=>a.y-b.y);for(let g=0;g<o.per;g++)mescola(p.slice(g*o.n,(g+1)*o.n)).forEach((x,i)=>posti[i].push(x));
-  }else if(m==='caos')p.forEach((x,i)=>posti[i%o.n].push(x));
+  let mani=Array.from({length:o.n},()=>[]);
+  if(m==='tempo'){p.sort((a,b)=>a.y-b.y);for(let g=0;g<lib;g++)mescola(p.slice(g*o.n,(g+1)*o.n)).forEach((x,i)=>mani[i].push(x))}
   else{ // le copie della stessa serie vanno a giocatori diversi
     const g={};for(const x of p)(g[x.s]??=[]).push(x);
-    mescola(Object.values(g)).sort((a,b)=>b.length-a.length).flat().forEach((x,i)=>posti[i%o.n].push(x));
-    posti=mescola(posti.map(mescola));
+    mescola(Object.values(g)).sort((a,b)=>b.length-a.length).flat().forEach((x,i)=>mani[i%o.n].push(x));
+    mani=mescola(mani.map(mescola));
   }
-  return{m,tema,posti};
+  const posti=mani.map((q,i)=>{let k=0;return righe.map(r=>r?r[i]:q[k++])});
+  // premi: dalle serie di cui restano più buste
+  let premi=[];
+  if(o.pre){const r=riserva(o,tutte,[...usate,...p]),g={};for(const x of sciolteUltime(r))(g[x.s]??=[]).push(x);while(premi.length<o.pre){const s=Object.keys(g).sort((a,b)=>g[b].length-g[a].length)[0];if(!s||!g[s].length)break;premi.push(g[s].pop())}}
+  return{m,giri,tit,tema,serve,posti,premi};
 }
 const nomeG=(i,nomi)=>nomi[i]||L('Giocatore ','Player ')+(i+1);
 const nomi_=()=>opzioni().nomi.split(',').map(x=>x.trim()).filter(Boolean);
+const dalTavolo=t=>[...t.posti.flat(),...t.premi];
 function note(t){
-  const p=t.posti.flat(),n=t.posti.length,out=[];
+  const p=t.posti.flat(),via=dalTavolo(t),n=t.posti.length,o=opzioni(),out=[];
+  const dove={};for(const x of via)dove[x.p]=(dove[x.p]||0)+1;
+  if(Object.keys(dove).length>1)out.push(L('Le buste sono in luoghi diversi: ','The packs are in different places: ')+Object.entries(dove).map(([k,v])=>`${k||L('senza luogo','no place')} ${v}`).join(', ')+'.');
+  const lin=[...new Set(p.filter(x=>x.l).map(x=>`${x.n} (${x.l.toUpperCase()})`))];if(lin.length)out.push(L('Non sono in inglese: ','Not in English: ')+lin.join(', ')+'.');
+  const ho=possedute(),usa=quanteDi(via),nm=s=>nomeS(s),el=l=>l.slice(0,8).map(nm).join(', ')+(l.length>8?L(` e altre ${l.length-8} serie`,` and ${l.length-8} more sets`):'');
+  const rotti=Object.keys(usa).filter(s=>Math.floor(ho[s]/o.bl)>Math.floor((ho[s]-usa[s])/o.bl)&&usa[s]%o.bl&&(ho[s]-usa[s])%o.bl&&ho[s]-usa[s]<o.bl*3);
+  if(rotti.length)out.push(L(`Rompi un blocco da ${o.bl} di: `,`This breaks a block of ${o.bl} of: `)+rotti.map(s=>`${nm(s)} (${L('ne restano','left:')} ${ho[s]-usa[s]})`).join(', ')+'.');
+  const fin=Object.keys(usa).filter(s=>usa[s]>=ho[s]);if(fin.length)out.push(L('Dopo questo draft non ne avrai più: ','After this draft you will have none left of: ')+el(fin)+'.');
+  if(t.premi.length<o.pre)out.push(L(`Per i premi ci sono solo ${nb(t.premi.length)} su ${o.pre}: le altre sono protette o servono al tavolo.`,`Only ${t.premi.length} of ${o.pre} prize packs available: the others are protected or used at the table.`));
   const mec={};for(const x of p){const k=LIB[x.s]?.p;if(k)(mec[k]??=[]).push(x)}
   for(const [k,l] of Object.entries(mec))if(l.length<n)out.push(L(`${k} (${[...new Set(l.map(x=>x.n))].join(', ')}) rende poco: è solo in ${nb(l.length)}.`,`${k} (${[...new Set(l.map(x=>x.n))].join(', ')}) will be weak: it is only in ${nb(l.length)}.`));
   const carte=x=>LIB[x.s]?.c||(x.t==='s'?12:x.t==='p'?13:14),min=Math.min(...t.posti.map(q=>q.reduce((a,x)=>a+carte(x),0)));
-  const corte=[...new Set(p.filter(x=>carte(x)<11).map(x=>x.n))];
-  if(corte.length)out.push(L(`Buste con meno carte del solito: ${corte.join(', ')}.`,`Packs with fewer cards than usual: ${corte.join(', ')}.`));
   if(min<36)out.push(L(`Qualcuno apre solo ${min} carte circa: per un mazzo da 40 ne servono almeno 23 buone. Meglio una busta in più a testa.`,`Someone opens only about ${min} cards, and a 40-card deck needs at least 23 good ones. Consider one more pack each.`));
-  if(p.some(x=>x.t==='c'||x.t==='s'))out.push(L('Ci sono Collector o Set Booster: si possono draftare, ma non sono pensate per farlo.','There are Collector or Set Boosters: you can draft them, but they are not made for it.'));
-  if(new Set(p.map(x=>LIB[x.s]?.c||0)).size>1)out.push(L('Le buste hanno un numero diverso di carte: verso la fine di un giro qualcuno potrebbe restare senza carte da prendere.','Packs have different card counts: late in a round someone may have nothing left to pick.'));
+  if(p.some(x=>x.t==='s'))out.push(L('Ci sono Set Booster: si possono draftare, ma non sono pensate per farlo.','There are Set Boosters: you can draft them, but they are not made for it.'));
+  if(t.posti[0].some((_,g)=>new Set(t.posti.map(q=>LIB[q[g].s]?.c||0)).size>1))out.push(L('In uno stesso giro ci sono buste con un numero diverso di carte: verso la fine qualcuno potrebbe restare senza carte da prendere.','In the same round some packs have different card counts: near the end someone may have nothing left to pick.'));
   return out;
 }
 function tavoloHtml(){
-  const o=opzioni(),t=tav,nomi=nomi_(),p=t.posti.flat(),conta={};for(const x of p)conta[x.s]=(conta[x.s]||0)+1;
-  const nt=note(t),box=daBox(p);
-  return `<button class="bback" data-ba="prop">${ico.indietro} ${L('Altre proposte','Other ideas')}</button><section class="blocco btit"><h2>${esc(nomeM(t.m))}</h2><p>${testoM(t.m)}</p><p class="mute">${o.n} ${L('giocatori','players')} · ${nb(p.length)} · ${Object.keys(conta).length} ${L('serie','sets')}${/^[tw]:/.test(t.m)?' · '+(t.tema===p.length?L('tutto a tema','fully on theme'):t.tema+' '+L('a tema','on theme')):''}</p><div class="bcon" data-nt>${Object.entries(conta).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<span>${icona(s)}${n}× ${esc(p.find(x=>x.s===s).n)}</span>`).join('')}</div>${box.length?`<p class="mute">${L('Da aprire','To open')}: ${box.map(b=>`${nbx(b.n)} <span data-nt>${esc(b.x.n)}</span>`).join(', ')}.</p>`:''}<div class="duebtn"><button data-ba="ancora">${L('Rimescola','Shuffle again')}</button><button data-ba="manda">${L('Condividi','Share')}</button></div></section>`+
+  const o=opzioni(),t=tav,nomi=nomi_(),p=t.posti.flat(),conta=quanteDi(p),tutte=dalTavolo(t);
+  const nt=note(t),box=daBox(tutte),val=tutte.reduce((a,x)=>a+x.e,0),senza=tutte.filter(x=>!x.e).length,lib=t.giri.includes('*');
+  return `<button class="bback" data-ba="prop">${ico.indietro} ${L('Altre proposte','Other ideas')}</button><section class="blocco btit"><h2>${esc(nomeP_(t))}</h2><p>${lib?testoM(t.m):L('Ogni giro la stessa busta per tutti.','The same pack for everyone in each round.')}</p><p class="mute">${t.posti.length} ${L('giocatori','players')} · ${nb(p.length)} · ${Object.keys(conta).length} ${L('serie','sets')}${lib&&/^[tw]:/.test(t.m)?' · '+(t.tema===t.serve?L('tutto a tema','fully on theme'):t.tema+' '+L('a tema','on theme')):''}</p>${val?`<p>${L('Valore delle buste','Value of the packs')}: <b class="bvl">${fv(val)}</b>${senza?` <span class="mute">(${L(`${senza} senza prezzo`,`${senza} without price`)})</span>`:''}</p>`:''}<div class="bcon" data-nt>${Object.entries(conta).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<span>${icona(s)}${n}× ${esc(nomeS(s))}</span>`).join('')}</div>${box.length?`<p class="mute">${L('Da aprire','To open')}: ${box.map(b=>`${nbx(b.n)} <span data-nt>${esc(b.x.n)}</span>`).join(', ')}.</p>`:''}<div class="duebtn"><button data-ba="ancora">${L('Rimescola','Shuffle again')}</button><button data-ba="manda">${L('Condividi','Share')}</button></div></section>`+
     (nt.length?`<section class="blocco bnote"><b>${L('Da sapere prima di iniziare','Good to know')}</b><ul data-nt>${nt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:'')+
+    (t.premi.length?`<section class="blocco"><b class="bgi">${L('Premi','Prizes')}</b><p data-nt>${Object.entries(quanteDi(t.premi)).map(([s,n])=>`${n}× ${esc(nomeS(s))}`).join(', ')}</p></section>`:'')+
     `<label class="f1n">${L('Nomi dei giocatori, separati da virgola (facoltativo)','Player names, separated by commas (optional)')}<input id="bnomi" value="${esc(o.nomi)}" autocomplete="off"></label><div class="btav">`+
-    t.posti.map((q,i)=>`<section class="blocco"><b class="bgi" data-nt>${esc(nomeG(i,nomi))}</b>${q.map((x,g)=>`<div class="bpk"><span class="bspk">${icona(x.s)}</span><span><small>${L('Giro','Round')} ${g+1}</small><b data-nt>${esc(x.n)}</b></span></div>`).join('')}</section>`).join('')+
+    t.posti.map((q,i)=>`<section class="blocco"><b class="bgi" data-nt>${esc(nomeG(i,nomi))}</b>${q.map((x,g)=>`<div class="bpk"><span class="bspk">${icona(x.s)}</span><span><small>${L('Giro','Round')} ${g+1}${x.p?` · <span data-nt>${esc(x.p)}</span>`:''}</small><b data-nt>${esc(x.n)}</b></span></div>`).join('')}</section>`).join('')+
     `</div><button class="oro" data-ba="fatto">${L('Draft fatto: togli queste buste','Draft done: remove these packs')}</button><p class="mute">${L('Le buste restano nel tuo elenco finché non tocchi questo pulsante.','Packs stay in your list until you tap this button.')}</p>`;
 }
 // quanti box vanno aperti: prima si usano le buste sciolte
@@ -403,17 +537,17 @@ function daBox(p){
 }
 const cambia=(mov,x,d)=>{ // cambia la quantità e ricorda il movimento
   if(!d)return;
-  const {s,n,y,t,b,k}=x;mov.push({s,n,y,t,b:b||0,k:!!k,d});applica({s,n,y,t,b:b||0,k:!!k,d});
+  const m={d,k:!!x.k,b:x.b||0};for(const f of ['s','n','y','t','p','c','l','e','nt','v'])if(x[f])m[f]=x[f];mov.push(m);applica(m);
 };
 function applica(m){
-  const l=lista(),u=l.find(i=>i.s===m.s&&i.t===m.t&&(i.b||0)===m.b&&!!i.k===m.k);
-  if(u){u.q+=m.d;if(u.q<=0)l.splice(l.indexOf(u),1)}
-  else if(m.d>0)l.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),s:m.s,n:m.n,y:m.y,t:m.t,b:m.b,k:m.k,q:m.d});
+  const l=lista(),u=l.find(i=>stessa(i,m)),{d,...x}=m;
+  if(u){u.q+=d;if(u.q<=0)l.splice(l.indexOf(u),1)}
+  else if(d>0)l.push({id:nuovoId(),...x,q:d});
 }
 function fatto(){
-  const p=tav.posti.flat(),n={};for(const x of p)n[x.k]=(n[x.k]||0)+1;
+  const p=dalTavolo(tav),n={};for(const x of p)n[x.k]=(n[x.k]||0)+1;
   // l'elenco può essere cambiato da un altro dispositivo mentre il tavolo era aperto
-  const ora={};for(const x of riserva())ora[x.k]=(ora[x.k]||0)+1;
+  const ora={};for(const x of libere({...opzioni(),box:true,p:'',c:'',mx:0}))ora[x.k]=(ora[x.k]||0)+1;
   if(Object.entries(n).some(([k,v])=>(ora[k]||0)<v))return alert(L('Il tuo elenco è cambiato e alcune di queste buste non ci sono più. Tocca Rimescola.','Your list has changed and some of these packs are gone. Tap Shuffle again.'));
   const box=daBox(p);
   if(!confirm(L(`Tolgo ${nb(p.length)} dal tuo elenco?`,`Remove ${nb(p.length)} from your list?`)+(box.length?' '+L('Le buste avanzate dai box aperti diventano buste sciolte.','Packs left over from opened boxes become loose packs.'):'')))return;
@@ -424,17 +558,17 @@ function fatto(){
     for(const x of l.filter(x=>x.b)){if(r<=0)break;const a=Math.min(x.q,Math.ceil(r/x.b)),avanzo=Math.max(0,a*x.b-r);r-=a*x.b;const c={...x};cambia(mov,x,-a);cambia(mov,{...c,b:0},avanzo)}
   }
   const nomi=nomi_();
-  (db.drafts??=[]).unshift({d:Date.now(),m:tav.m,mov,posti:tav.posti.map((q,i)=>({g:nomeG(i,nomi),b:q.map(x=>x.n)}))});
+  (db.drafts??=[]).unshift({d:Date.now(),m:tav.m,tit:nomeP_(tav),...(tav.premi.length?{premi:tav.premi.map(x=>x.n)}:{}),mov,posti:tav.posti.map((q,i)=>({g:nomeG(i,nomi),b:q.map(x=>x.n)}))});
   tav=null;vista='fatti';save();pagina(true);scrollTo(0,0);
 }
 function fattiHtml(){
   const l=db.drafts||[];
   if(!l.length)return vuotoM(ico.storico,L('Qui restano i draft che hai giocato, con le buste di ognuno.','The drafts you played stay here, with everyone\'s packs.'));
-  return l.map((x,i)=>`<section class="blocco"><div class="bst"><div><b>${esc(nomeM_(x.m))}</b><span class="mute">${new Date(x.d).toLocaleDateString(EN?'en-GB':'it-IT')} · ${x.posti.length} ${L('giocatori','players')} · ${nb(x.posti.reduce((t,p)=>t+p.b.length,0))}</span></div></div><div data-nt>${x.posti.map(p=>`<p class="bfa"><b>${esc(p.g)}</b> ${esc(p.b.join(', '))}</p>`).join('')}</div><button data-bu="${i}">${L('Annulla: rimetti le buste','Undo: put the packs back')}</button></section>`).join('');
+  return l.map((x,i)=>`<section class="blocco"><div class="bst"><div><b data-nt>${esc(x.tit||nomeM_(x.m))}</b><span class="mute">${new Date(x.d).toLocaleDateString(EN?'en-GB':'it-IT')} · ${x.posti.length} ${L('giocatori','players')} · ${nb(x.posti.reduce((t,p)=>t+p.b.length,0))}</span></div></div><div data-nt>${x.posti.map(p=>`<p class="bfa"><b>${esc(p.g)}</b> ${esc(p.b.join(', '))}</p>`).join('')}${Array.isArray(x.premi)?`<p class="bfa"><b>${L('Premi','Prizes')}</b> ${esc(x.premi.join(', '))}</p>`:''}</div><button data-bu="${i}">${L('Annulla: rimetti le buste','Undo: put the packs back')}</button></section>`).join('');
 }
 const nomeM_=m=>{try{return nomeM(m)}catch(e){return 'Chaos draft'}};
 async function manda(){
-  const nomi=nomi_(),t=nomeM(tav.m)+'\n'+testoM(tav.m)+'\n\n'+tav.posti.map((q,i)=>nomeG(i,nomi)+': '+q.map(x=>x.n).join(' / ')).join('\n');
+  const nomi=nomi_(),t=nomeP_(tav)+'\n\n'+tav.posti.map((q,i)=>nomeG(i,nomi)+': '+q.map(x=>x.n).join(' / ')).join('\n')+(tav.premi.length?'\n\n'+L('Premi: ','Prizes: ')+tav.premi.map(x=>x.n).join(', '):'');
   if(navigator.share)try{return await navigator.share({title:'Chaos draft',text:t})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);dillo(L('Tavolo copiato: incollalo dove vuoi.','Table copied: paste it anywhere.'))}
   catch(e){apri(`<h2>Chaos draft</h2><textarea rows="12" readonly style="width:100%" data-nt>${esc(t)}</textarea>`)}
@@ -444,9 +578,10 @@ const dillo=t=>window.ON?.avviso?ON.avviso(t):alert(t);
 // ---------- aggiunta ----------
 function aggiungi(){
   serie();
-  apri(`<h2>${L('Aggiungi buste o box','Add packs or boxes')}</h2><p class="mute">${L('Scrivi o detta in inglese i nomi delle serie, anche tanti insieme. Per esempio: 3 Innistrad, 2 Zendikar, 1 box Dominaria United. A voce separa con "next".','Type or say the set names, many at once if you like. For example: 3 Innistrad, 2 Zendikar, 1 box Dominaria United. When speaking, separate them with "next".')}</p><input id="baq" class="svm en" placeholder="${L('Es. 3 Innistrad, 1 box Zendikar','E.g. 3 Innistrad, 1 box Zendikar')}" autocomplete="off"><div id="bas"></div><button class="oro" id="bac">${L('Continua','Continue')}</button>`);
-  const q=$('baq');q.multi=l=>rivediB(leggiLista(l.join('\n')));
+  apri(`<h2>${L('Aggiungi buste o box','Add packs or boxes')}</h2><p class="mute">${L('Scrivi o detta in inglese i nomi delle serie, anche tanti insieme. Per esempio: 3 Innistrad, 2 Zendikar, 1 box Dominaria United. A voce separa con "next".','Type or say the set names, many at once if you like. For example: 3 Innistrad, 2 Zendikar, 1 box Dominaria United. When speaking, separate them with "next".')}</p><input id="baq" class="svm en" placeholder="${L('Es. 3 Innistrad, 1 box Zendikar','E.g. 3 Innistrad, 1 box Zendikar')}" autocomplete="off"><div id="bas"></div><p class="mute">${L('Hai già un elenco in formato JSON? Incollalo qui sopra, oppure','Already have a JSON list? Paste it above, or')} <label class="bfl">${L('scegli il file','choose the file')}<input type="file" id="baf" accept=".json,.txt" hidden></label></p><button class="oro" id="bac">${L('Continua','Continue')}</button>`);
+  const q=$('baq');$('baf').onchange=async e=>{const f=e.target.files[0];if(f)leggiFile(await f.text())};q.multi=l=>rivediB(leggiLista(l.join('\n')));
   q.oninput=()=>{
+    if(/^\s*[[{]/.test(q.value))return $('bas').innerHTML='';
     const v=q.value.split(/[,;]/),u=v.pop(),m=u.trim().replace(/^\d+\s*x?\s+/,'').replace(/\bbox\b/i,'').trim();
     $('bas').innerHTML=m.length<2?'':cercaSet(m,5).map(x=>`<button class="row" data-s="${esc(x.s)}"><i>${icona(x.s)}</i><span><b data-nt>${esc(x.n)}</b><span class="mute">${x.s.toUpperCase()} · ${x.y||''}</span></span></button>`).join('');
     $('bas').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
@@ -456,16 +591,17 @@ function aggiungi(){
     });
   };
   q.onkeydown=e=>{if(e.key==='Enter')$('bac').click()};
-  $('bac').onclick=async()=>{if(!q.value.trim())return q.focus();const v=q.value;$('bac').disabled=true;await serie();if($('baq')===q)rivediB(leggiLista(v))};
+  $('bac').onclick=async()=>{if(!q.value.trim())return q.focus();const v=q.value;$('bac').disabled=true;await serie();if($('baq')!==q)return;if(/^\s*[[{]/.test(v)){$('bac').disabled=false;return leggiFile(v)}rivediB(leggiLista(v))};
   q.focus();
 }
 const selTipo=t=>Object.entries(TIPIB).map(([k,n])=>`<option value="${k}" ${k===t?'selected':''}>${L(...n)}</option>`).join('');
-const daBoxStd=(s,t)=>temiDi(s).includes('r')&&t!=='c'?24:DABOX[t];
+const daBoxStd=(s,t)=>t==='c'?12:DA24.includes(s)?24:t==='p'?((LIB[s]?.y||0)>=2025?30:36):DABOX[t]||36;
 function rivediB(l){
   apri(`<h2>${L('Controlla e conferma','Check and confirm')}</h2><div id="brv">${l.map((x,i)=>{
     const s=LIB[x.s],t=x.t||(s?tipoDi(s):'d');
-    return `<div class="blocco brv" data-i="${i}"><select class="vs" aria-label="${L('Serie','Set')}" data-nt>${x.s?'':`<option value="">${esc(x.r)}: ${L('non trovata','not found')}</option>`}${x.l.map(o=>`<option value="${esc(o.s)}" ${o.s===x.s?'selected':''}>${esc(o.n)}${o.y?' ('+o.y+')':''}</option>`).join('')}</select><div class="f2"><label>${L('Quanti','How many')}<input class="vq" type="number" inputmode="numeric" min="0" max="999" value="${x.q}"></label><label>${L('Che cosa','What')}<select class="vb"><option value="0">${L('Buste singole','Single packs')}</option><option value="1" ${x.b?'selected':''}>${L('Box chiusi','Sealed boxes')}</option></select></label><label>${L('Tipo','Kind')}<select class="vt">${selTipo(t)}</select></label><label class="vnl" ${x.b?'':'hidden'}>${L('Buste nel box','Packs in the box')}<input class="vn" type="number" inputmode="numeric" min="1" max="100" value="${daBoxStd(x.s,t)}"></label></div></div>`}).join('')}</div><p class="mute">${L('Metti 0 per saltare una riga. Le Collector Booster entrano come "da tenere": lo cambi toccandole nell\'elenco.','Set 0 to skip a line. Collector Boosters are added as "keeping": tap them in the list to change it.')}</p><button class="oro" id="bok">${L('Aggiungi','Add')}</button>`);
+    return `<div class="blocco brv" data-i="${i}"><select class="vs" aria-label="${L('Serie','Set')}" data-nt>${x.s?'':`<option value="">${esc(x.r)}: ${L('non trovata','not found')}</option>`}${x.l.map(o=>`<option value="${esc(o.s)}" ${o.s===x.s?'selected':''}>${esc(o.n)}${o.y?' ('+o.y+')':''}</option>`).join('')}</select><div class="f2"><label>${L('Quanti','How many')}<input class="vq" type="number" inputmode="numeric" min="0" max="999" value="${x.q}"></label><label>${L('Che cosa','What')}<select class="vb"><option value="0">${L('Buste singole','Single packs')}</option><option value="1" ${x.b?'selected':''}>${L('Box chiusi','Sealed boxes')}</option></select></label><label>${L('Tipo','Kind')}<select class="vt">${selTipo(t)}</select></label><label class="vnl" ${x.b?'':'hidden'}>${L('Buste nel box','Packs in the box')}<input class="vn" type="number" inputmode="numeric" min="1" max="100" value="${daBoxStd(x.s,t)}"></label></div></div>`}).join('')}</div><label class="f1n">${L('Dove si trovano?','Where are they?')}${selP('brp',filtro.p&&filtro.p!==SENZA?filtro.p:'')}</label><p class="mute">${L('Metti 0 per saltare una riga. Collector Booster e Jumpstart restano nell\'elenco ma non entrano nei draft.','Set 0 to skip a line. Collector Boosters and Jumpstart stay in the list but never enter drafts.')}</p><button class="oro" id="bok">${L('Aggiungi','Add')}</button>`);
   add.dataset.chiedi=1;add.dataset.testo=L('Chiudere senza aggiungere le buste?','Close without adding the packs?');
+  attivaP(add);
   add.querySelectorAll('.brv').forEach(d=>{
     const g=c=>d.querySelector(c),std=()=>{g('.vn').value=daBoxStd(g('.vs').value,g('.vt').value)};
     g('.vb').onchange=()=>{g('.vnl').hidden=g('.vb').value==='0'};
@@ -476,21 +612,80 @@ function rivediB(l){
     add.querySelectorAll('.brv').forEach(d=>{
       const g=c=>d.querySelector(c).value,q=intero(g('.vq'),0,999,0);if(!q)return;
       if(!LIB[g('.vs')]){no++;return}
-      metti_(g('.vs'),g('.vt'),g('.vb')==='1'?intero(g('.vn'),1,100,36):0,q);n+=q;
+      metti_(g('.vs'),g('.vt'),g('.vb')==='1'?intero(g('.vn'),1,100,36):0,q,{p:$('brp').value});n+=q;
     });
     if(!n)return alert(L('Nessuna riga da aggiungere: controlla i nomi delle serie.','Nothing to add: check the set names.'));
-    save();add.close();tav=null;vista='scorta';menu('§');
+    compatta();save();add.close();tav=null;vista='scorta';menu('§');
     if(no)dillo(L(`Aggiunte. Righe saltate perché la serie non è stata trovata: ${no}.`,`Added. Lines skipped because the set was not found: ${no}.`));
   };
+}
+// ---------- elenco in formato JSON: {places:[...], items:[{set,qty,lang,type,container,place,packs,notes,keep,needs_verification}]} ----------
+// Può arrivare da un file, incollato o da un link (#buste=): non è fidato, si legge solo quello che serve e lo conferma la persona.
+const ALIAS={'modern horizons 1':'mh1'};
+function daJson(t){
+  let d;try{d=JSON.parse(t)}catch(e){return null}
+  const it=Array.isArray(d)?d:d?.items;if(!Array.isArray(it))return null;
+  const ok=[],no=[];
+  for(const x of it.slice(0,2000)){
+    if(!x||typeof x!=='object')continue;
+    const nome=pulito(x.set,100),a=norm(nome),s=(Object.hasOwn(ALIAS,a)&&ALIAS[a])||Object.values(LIB).find(o=>norm(o.n)===a)?.s||(LIB[a]?.s===a?a:''),q=intero(x.qty,0,999,0),nt=pulito(x.notes,300);
+    if(!s||!q){no.push([nome,pulito(x.lang,12).toUpperCase(),nt].filter(Boolean).join(', '));continue}
+    const ty=pulito(x.type,30).toLowerCase(),c=pulito(x.container),box=/box|display/.test(ty);
+    const t_=/collector/.test(ty)?'c':/draft/.test(ty)?'d':/play/.test(ty)&&!/display/.test(ty)?'p':/set_/.test(ty)?'s':/jump/.test(ty)?'j':tipoDi(LIB[s]);
+    ok.push({s,t:t_,b:box?intero(x.packs,1,100,daBoxStd(s,t_)):0,q,c,p:pulito(x.place,40),l:pulito(x.lang,8).toLowerCase().replace(/^en$/,''),nt,v:!!x.needs_verification||/verificare/i.test(nt),k:x.keep===undefined?c==='sealed_box':!!x.keep});
+  }
+  return{ok,no,posti:(Array.isArray(d.places)?d.places:[]).slice(0,20).map(p=>pulito(p,40)).filter(p=>p&&!['+','=',SENZA].includes(p))};
+}
+// elenchi preparati per questo account e lasciati sul server: entrano da soli, una volta sola (db.cons)
+function ricevi(id,o){
+  const c=db.cons??=[];if(c.includes(id))return 0;
+  const d=daJson(JSON.stringify(o));c.push(id);if(!d||!d.ok.length){save();return 0}
+  copia();if(d.posti.length)db.bposti=[...new Set([...posti(),...d.posti])];
+  for(const x of d.ok)metti_(x.s,x.t,x.b,x.q,x);
+  compatta();tav=null;save();rif();return d.ok.reduce((t,x)=>t+buste(x),0);
+}
+async function leggiFile(t){
+  await serie();const d=daJson(t);
+  if(!d||!d.ok.length)return alert(L('Non riesco a leggere questo elenco: controlla di averlo copiato tutto.','I cannot read this list: check that you copied all of it.'));
+  const g={};for(const x of d.ok)(g[x.c]??=[]).push(x);
+  const n=l=>l.reduce((t,x)=>t+buste(x),0),mie=n(lista()),sp=()=>selP('','','',d.posti);
+  apri(`<h2>${L('Carica il tuo elenco','Load your list')}</h2><p>${L('Ho letto','I read')} <b>${nb(n(d.ok))}</b>${L(', contando quelle nei box',', counting those inside boxes')}. ${L('Se lo sai, scegli dove si trova ogni gruppo: puoi farlo anche dopo.','If you know it, choose where each group is: you can also do it later.')}</p><div class="f1"><label>${L('Tutto nello stesso luogo','Everything in one place')}${sp()}</label></div>`+
+    Object.entries(g).map(([c,l])=>`<div class="blocco bim"><b data-nt>${esc(nomeC(c)||L('Senza contenitore','No container'))}</b><span class="mute"> ${nb(n(l))}</span><p class="mute" data-nt>${l.slice(0,5).map(x=>`${x.b?x.q+' box':x.q+'×'} ${esc(LIB[x.s].n)}`).join(', ')}${l.length>5?L(` e altre ${l.length-5} righe`,` and ${l.length-5} more lines`):''}</p><div class="f1"><label>${L('Dove si trova','Where it is')}${l.some(x=>x.p)?selP('','=',`<option value="=" selected>${L('Come scritto nell\'elenco','As written in the list')}</option>`,d.posti):sp()}</label></div><div class="ck" style="margin-top:8px"><label><input type="checkbox" ${l.every(x=>x.k)?'checked':''}> ${L('Da tenere chiuse','Keep sealed')}</label></div></div>`).join('')+
+    (d.no.length?`<p class="mute">${L('Non entrano, perché manca la serie o la quantità','Left out, because the set or quantity is missing')}: <span data-nt>${esc(d.no.join('; '))}</span></p>`:'')+
+    (mie?`<p><b>${L(`Nell'elenco hai già ${nb(mie)}.`,`Your list already has ${nb(mie)}.`)}</b></p>`:'')+`<button class="oro" id="iok">${mie?L('Aggiungi a quelle che ho','Add to what I have'):L('Carica l\'elenco','Load the list')}</button>${mie?`<button id="iso" style="width:100%;margin-top:8px">${L('Sostituisci tutto l\'elenco','Replace the whole list')}</button>`:''}`);
+  add.dataset.chiedi=1;add.dataset.testo=L('Chiudere senza caricare l\'elenco?','Close without loading the list?');
+  attivaP(add);
+  const gr=[...add.querySelectorAll('.bim')],tutto=add.querySelector('.bsp_');
+  tutto.addEventListener('change',()=>gr.forEach(e=>{const s=e.querySelector('.bsp_');s.value=tutto.value;s.dispatchEvent(new Event('change'))}));
+  const vai=via=>{
+    if(via&&!confirm(L(`Tolgo ${nb(mie)} e carico questo elenco?`,`Remove ${nb(mie)} and load this list?`)))return;
+    copia();if(d.posti.length)db.bposti=[...new Set([...posti(),...d.posti])];if(via)db.buste=[];
+    gr.forEach((e,i)=>{const p=e.querySelector('.bsp_').value,cb=e.querySelector('input[type=checkbox]'),l=Object.values(g)[i];
+      for(const x of l)metti_(x.s,x.t,x.b,x.q,{...x,p:p==='='?x.p:p,k:cb.checked===cb.defaultChecked?x.k:cb.checked})});
+    compatta();tav=null;vista='scorta';filtro={p:'',c:'',s:''};save();add.close();menu('§');scrollTo(0,0);dillo(L('Elenco caricato.','List loaded.'));
+  };
+  $('iok').onclick=()=>vai(false);if($('iso'))$('iso').onclick=()=>vai(true);
+}
+// link con l'elenco già dentro: resta nel browser, non passa da nessun server
+async function daLink(){
+  const m=location.hash.match(/^#buste=(.+)$/);if(!m)return;
+  history.replaceState(history.state,'',location.pathname);
+  for(let i=0;i<16&&window.ON?.dentro&&!ON.aPosto();i++)await wait(500); // prima finisce la sincronizzazione
+  let t;try{t=JSON.stringify(await ON.espandi(decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return alert(L('Questo link non è completo.','This link is incomplete.'))}
+  menu('§');leggiFile(t);
 }
 function schedaB(id){
   const x=lista().find(i=>i.id===id);if(!x)return;
   let tm=temiDi(x.s);
-  apri(`<h2 data-nt>${esc(x.n)}</h2><p class="mute">${x.b?L(`Box da ${+x.b} buste`,`Box of ${+x.b} packs`):L('Buste singole','Single packs')} · ${L(...(TIPIB[x.t]||TIPIB.j))}</p><div class="ck"><label><input type="checkbox" id="bk" ${x.k?'checked':''}> ${L('Da tenere chiuse: non usarle nei draft','Keep sealed: do not use in drafts')}</label></div><h3>${L('Temi di questa serie','Themes of this set')}</h3><p class="mute">${L('Servono per trovare le serie che stanno bene insieme. Toccali per cambiarli.','Used to find sets that go well together. Tap to change them.')}</p><div class="chips">${Object.entries(TEMI).map(([k,t])=>`<button class="chip ${tm.includes(k)?'on':''}" data-t="${k}">${L(t[0],t[1])}</button>`).join('')}</div><button class="no" id="bel" style="margin-top:14px">${L('Togli dall\'elenco','Remove from the list')}</button>`);
-  $('bk').onchange=e=>{
-    const k=e.target.checked,u=lista().find(i=>i!==x&&i.s===x.s&&i.t===x.t&&(i.b||0)===(x.b||0)&&!!i.k===k);
-    if(u){u.q+=x.q;lista().splice(lista().indexOf(x),1);save();rif();return add.close()}
-    x.k=k;save();rif();
+  apri(`<h2 data-nt>${esc(x.n)}</h2><p class="mute">${x.b?L(`Box da ${+x.b} buste`,`Box of ${+x.b} packs`):L('Buste singole','Single packs')} · ${L(...(TIPIB[x.t]||TIPIB.j))}</p><div class="ck"><label><input type="checkbox" id="bk" ${x.k?'checked':''}> ${L('Da tenere chiuse: non usarle nei draft','Keep sealed: do not use in drafts')}</label></div>${ZITTE.includes(x.t)?`<p class="mute">${L('Questo tipo di busta non entra mai nei draft.','This kind of pack never enters drafts.')}</p>`:''}<div class="f2"><label>${L('Luogo','Place')}${selP('bpl',x.p||'')}</label><label>${L('Contenitore','Container')}<input id="bco" list="bcl" data-nt value="${esc(nomeC(x.c))}" maxlength="60" autocomplete="off"></label><label>${L('Quante spostare','How many to move')}<input id="bqm" type="number" inputmode="numeric" min="1" max="${+x.q}" value="${+x.q}"></label><label>${L('Lingua','Language')}<input id="bli" maxlength="8" value="${esc((x.l||'en').toUpperCase())}" autocomplete="off"></label></div><datalist id="bcl">${contenitori().map(c=>`<option value="${esc(nomeC(c))}">`).join('')}</datalist><div class="f1" style="margin:8px 0"><label>${x.b?L('Valore di un box','Value of one box'):L('Valore di una busta','Value of one pack')} (${VALUTE[vv().main].s})<input id="bev" inputmode="decimal" value="${+x.e>0?+(x.e*(x.b||1)*tasso(vv().main)).toFixed(2):''}" placeholder="${valB(x)?(valB(x)*(x.b||1)*tasso(vv().main)).toFixed(2)+' Cardmarket':L('non disponibile','not available')}"></label><label>${L('Nota','Note')}<input id="bno" maxlength="300" data-nt value="${esc(x.nt||'')}" autocomplete="off"></label></div><div class="ck"><label><input type="checkbox" id="bve" ${x.v?'checked':''}> ${L('Da verificare','To check')}</label></div><button class="oro" id="bsa" style="margin:12px 0">${L('Salva','Save')}</button><h3>${L('Temi di questa serie','Themes of this set')}</h3><p class="mute">${L('Servono per trovare le serie che stanno bene insieme. Toccali per cambiarli.','Used to find sets that go well together. Tap to change them.')}</p><div class="chips">${Object.entries(TEMI).map(([k,t])=>`<button class="chip ${tm.includes(k)?'on':''}" data-t="${k}">${L(t[0],t[1])}</button>`).join('')}</div><button class="no" id="bel" style="margin-top:14px">${L('Togli dall\'elenco','Remove from the list')}</button>`);
+  attivaP(add);
+  $('bsa').onclick=()=>{
+    const u=lista().find(i=>i.id===id);if(!u)return add.close();
+    const q=intero($('bqm').value,1,u.q,u.q),co=pulito($('bco').value),n={...u,q,k:$('bk').checked};
+    const v={p:$('bpl').value,c:co===nomeC(u.c)?u.c:contenitori().find(c=>nomeC(c)===co)||co,l:pulito($('bli').value,8).toLowerCase().replace(/^en$/,''),e:Math.max(0,parseFloat($('bev').value.replace(',','.'))||0)/tasso(vv().main)/(u.b||1),nt:pulito($('bno').value,300),v:$('bve').checked};
+    for(const f in v)if(v[f])n[f]=v[f];else delete n[f];
+    if(q<u.q){u.q-=q;n.id=nuovoId();lista().push(n)}else lista()[lista().indexOf(u)]=n;
+    compatta();tav=null;save();add.close();rif();
   };
   add.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;tm=tm.includes(k)?tm.replace(k,''):tm+k;(db.btemi??={})[x.s]=tm;b.classList.toggle('on',tm.includes(k));save();rif()});
   $('bel').onclick=()=>{if(confirm(L(`Togliere "${x.n}" dall'elenco?`,`Remove "${x.n}" from the list?`))&&confirm(L('Confermi? Puoi tornare indietro solo con "Annulla ultima rimozione".','Are you sure? You can only go back with "Undo last removal".'))){copia();lista().splice(lista().indexOf(x),1);save();add.close();rif()}};
@@ -499,21 +694,31 @@ $('bsp').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.bt){vista=d.bt;return pagina(true)}
   if(d.bi)return schedaB(d.bi);
+  if(d.fp!==undefined){filtro.p=d.fp;return pagina(true)}
+  if(d.fs!==undefined){filtro.s=d.fs;return pagina(true)}
+  if(d.dp!==undefined){imposta('p',d.dp);return pagina(true)}
+  if(d.bk){const x=lista().find(i=>i.id===d.bk);if(!x)return;x.k=!x.k;compatta();tav=null;save();return pagina(true)}
   if(d.bq){
     const x=lista().find(i=>i.id===d.id);if(!x)return;
     if(x.q+ +d.bq<1)return schedaB(x.id);
     x.q=Math.min(999,x.q+ +d.bq);save();return pagina(true);
   }
   if(d.bn){imposta('n',+d.bn);return pagina(true)}
-  if(d.bm){tav=prepara(d.bm);pagina(true);return scrollTo(0,0)}
+  const vai=t=>{if(!t)return alert(L('Con questi filtri non ci sono abbastanza buste per questo tavolo. Prova a cambiare un giro o a togliere una protezione.','There are not enough packs for this table with these filters. Try changing a round or removing a protection.'));tav=t;pagina(true);scrollTo(0,0)};
+  if(d.bm)return vai(prepara(d.bm));
+  if(d.bb){const x=analizza().interi[+d.bb];return vai(x&&prepara('caos',x.giri,x.m?nomeM(x.m):''))}
+  if(d.bl){imposta(d.bl,d.bl==='min'?0:false);return pagina(true)}
+  if(d.ba==='componi')return vai(prepara(mioM,giriB()));
+  if(d.ba==='ancora')return vai(prepara(tav.m,tav.giri,tav.tit));
   if(d.bu!==undefined){
     const x=db.drafts[+d.bu];if(!x||!confirm(L('Rimetto le buste di questo draft nel tuo elenco?','Put this draft\'s packs back in your list?')))return;
     copia();for(const m of [...x.mov].reverse())applica({...m,d:-m.d});
     db.drafts.splice(+d.bu,1);save();return pagina(true);
   }
-  ({agg:aggiungi,prop:()=>{tav=null;pagina(true)},ancora:()=>{tav=prepara(tav.m);pagina(true)},manda,fatto})[d.ba]?.();
+  ({agg:aggiungi,massa,prop:()=>{tav=null;pagina(true)},manda,fatto})[d.ba]?.();
 };
-window.BUSTE={pagina,aggiungi,riga:()=>{const l=lista(),n=l.reduce((t,x)=>t+buste(x),0);return `<button class="row" data-p="§"><i>${IB}</i><span><b>${L('Buste e chaos draft','Packs and chaos draft')}</b><span class="mute">${n?L(`${nb(n)} chiuse, box compresi`,`${nb(n)} sealed, boxes included`):L('Segna buste e box chiusi e scopri che draft puoi fare','List sealed packs and boxes and see which drafts you can run')}</span></span>›</button>`},
-  _:{LIB,TEMI,leggiLista,analizza,prepara,riserva,note,cercaSet}};
+window.BUSTE={pagina,aggiungi,ricevi,pronte:serie,riga:()=>{const l=lista(),n=l.reduce((t,x)=>t+buste(x),0);return `<button class="row" data-p="§"><i>${IB}</i><span><b>${L('Buste e chaos draft','Packs and chaos draft')}</b><span class="mute">${n?L(`${nb(n)} chiuse, box compresi`,`${nb(n)} sealed, boxes included`):L('Segna buste e box chiusi e scopri che draft puoi fare','List sealed packs and boxes and see which drafts you can run')}</span></span>›</button>`},
+  _:{LIB,TEMI,leggiLista,analizza,prepara,riserva,libere,note,valB,cercaSet,daJson}};
 if(cur==='Collezione'||cur==='§')menu(cur,true);
+addEventListener('hashchange',daLink);daLink();
 })();

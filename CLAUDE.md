@@ -18,7 +18,7 @@ Cyclonic Trade è una web app per collezionisti di Magic: The Gathering, pensata
 - Non è un programmatore. Scrivi in italiano, spiega in modo semplice e dai passaggi verificabili.
 - Prima di ogni modifica verifica cosa esiste già. Se una funzione c'è e funziona, non toccarla. Intervieni solo su ciò che manca o è difettoso.
 - Vuole accumulare più modifiche e farle insieme. Quando dice di non applicare ancora una modifica, annotala e aspetta.
-- Ogni rilascio deve aumentare il numero di versione scritto in fondo alla pagina (elemento `#ver`, ora "versione 37") e lo stesso numero in `versione.json` e in `?v=` di `online.js`, `buste.js`, `aggiorna.js` e `trasloco.js`. Serve a lui per capire se sta guardando la versione nuova.
+- Ogni rilascio deve aumentare il numero di versione scritto in fondo alla pagina (elemento `#ver`, ora "versione 38") e lo stesso numero in `versione.json` e in `?v=` di `online.js`, `buste.js`, `aggiorna.js` e `trasloco.js`. Serve a lui per capire se sta guardando la versione nuova.
 - Non perdere i suoi dati: ogni operazione che rimuove o sposta carte chiama `copia()` (salva in `localStorage` la chiave `grimorio_prima`, usata da "Annulla ultima rimozione"). Le eliminazioni chiedono doppia conferma.
 - Non dire che una funzione "funziona" se non l'hai provata. Dichiara cosa hai verificato e cosa no.
 
@@ -76,11 +76,15 @@ Restano: importazione da testo, CSV di ManaBox e backup; selezione multipla con 
 ## Buste sigillate e chaos draft (versione 36)
 
 `buste.js`, pagina `cur='§'` (contenitore `#bsp`), si apre da Collezione > Sigillato e dal pulsante +. Privata: niente va nella vetrina degli amici, ma si sincronizza con l'account (`righe` in `online.js` conta anche `buste` e `drafts`).
-- Dati: `db.buste` = `[{id,s,n,y,t,b,q,k}]` (sigla, nome, anno, tipo `d/p/s/c/j`, buste per box o 0, quantità, da tenere chiusa), `db.btemi` (temi cambiati a mano), `db.bset` (ultimo tavolo), `db.drafts` (draft fatti, `mov` per annullare).
+- Dati: `db.buste` = `[{id,s,n,y,t,b,q,k}]` (sigla, nome, anno, tipo `d/p/s/c/j`, buste per box o 0, quantità, da tenere chiusa; dalla versione 38 anche `p` luogo, `c` contenitore, `l` lingua, `nt` nota, `v` da verificare), `db.bposti` (luoghi), `db.btemi` (temi cambiati a mano), `db.bset` (ultimo tavolo), `db.drafts` (draft fatti, `mov` per annullare).
 - Tabella `TAV`: serie con mondo e lettere dei temi (`TEMI`), scritta a mano. **A ogni nuova serie di Magic aggiungere una riga.** Le serie che mancano arrivano da Scryfall (`serie()`) ma senza temi: li sceglie la persona dalla scheda.
-- `analizza` propone i temi con almeno metà delle buste, contando al massimo un terzo del tavolo per serie (un box intero non fa un tema); `prepara` compone il tavolo; `fatto` toglie le buste, prima le sciolte, poi aprendo i box (l'avanzo diventa sciolto).
+- Draft: un tavolo ha un giro per ogni busta a testa; ogni giro è un blocco (`s:<sigla>`, stessa busta per tutti) o libero (`*`, buste diverse). `libere` = tutto ciò che i filtri permettono, `riserva` = quello che resta dopo le protezioni (`ferme`: blocchi interi da `bl` fino a un draft completo, e `min` buste per serie; contano anche le buste da tenere; con un contenitore scelto non si protegge niente). `analizza` prepara le proposte, `prepara` il tavolo e i premi, `fatto` toglie le buste, prima le sciolte, poi aprendo i box.
+- Consegne (`supabase/05-consegne.sql`, `consegne()` in `online.js`, `ricevi`): elenchi lasciati sul server per un account, solo dal pannello di Supabase. `db.cons` = consegne già ricevute.
+- Valore: `prezzi-buste.json`, rifatto ogni giorno da `.github/workflows/prezzi.yml` con `strumenti/prezzi.py` (`sigla|tipo` e `sigla|tipo|b` per il box, trend Cardmarket in euro); `x.e` = valore a busta scritto a mano, vince sul listino.
 - Aggiunta a voce o scritta con `leggiLista`; classe `en` sui campi `svm` = dettatura in inglese senza fotocamera.
-- Collector Booster: di partenza "da tenere". Jumpstart: mai nei draft.
+- Collector Booster e Jumpstart: mai nei draft (`ZITTE`).
+- Righe uguali per `stessa` si uniscono con `compatta`. Filtri della pagina in `filtro`, luogo e contenitore del draft in `db.bset.p` e `.c`.
+- Elenco JSON (`daJson`, `leggiFile`): incollato, da file o da un link `#buste=` (compresso con `ON.comprimi`). Non è fidato: si passa da `pulito` e conferma la persona.
 
 ## Aggiornamento automatico (versione 33)
 
