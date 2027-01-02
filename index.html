@@ -430,6 +430,18 @@ html,body{overscroll-behavior-y:contain}
 .btav{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}.btav .blocco{margin:0}
 .bgi{display:block;font:600 17px 'Cinzel',Georgia,serif;color:#E5B85C}.bpk{display:flex;gap:12px;align-items:center;margin-top:10px}.bpk small{display:block;color:#A6A6AE;font-size:12px}.bpk b{font-size:15px}
 .bfa{margin:6px 0;font-size:14px}.bfa b{color:#E5B85C}.brv{background:#17171B}.brv .vs{width:100%;margin-bottom:8px}.brv [hidden]{display:none!important}
+
+/* versione 40: scan delle carte */
+.scv{position:relative;width:100%;height:min(60vh,132vw);background:#000;border-radius:12px;overflow:hidden}
+.scv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scf{position:absolute;left:50%;top:10px;height:calc(100% - 74px);aspect-ratio:63/88;max-width:94%;transform:translateX(-50%);border:3px solid #E5B85C;border-radius:4.5%/3.3%;box-shadow:0 0 0 999px #0007}
+.scf::before{content:'';position:absolute;left:4%;right:4%;top:3%;height:7.5%;border:1px dashed #FFE2A0aa;border-radius:6px}
+.scf.ok{border-color:#43C99A;background:#43C99A33}
+.sct{position:absolute;left:0;right:0;bottom:0;min-height:48px;display:grid;place-items:center;text-align:center;padding:4px 10px;background:#000c;color:#F5F2EA;font-size:15px;line-height:1.3}
+.scv.spenta{height:auto}.scv.spenta~.scbar #sora{display:none}.scv.spenta video,.scv.spenta .scf{display:none}.scv.spenta .sct{position:static;padding:22px 14px}
+#sfor{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#sfor:not(:empty){margin:10px 0}#sfor small{width:100%}
+.scbar button[hidden]{display:none}#sluce.on,#sfoil.on{border-color:#FFE2A0;color:#FFE2A0}
+.scbar .oro{width:auto;min-height:48px;padding:10px;box-shadow:none}.scbar .oro .i{stroke:#141005}
 </style>
 </head>
 <body>
@@ -462,7 +474,7 @@ html,body{overscroll-behavior-y:contain}
 <div id="bar"></div><div id="fab"><button id="piuF" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="bord" aria-label="Ordina"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m0 0l-3-3m3 3l3-3M16 20V4m0 0l-3 3m3-3l3 3"/></svg></button><button id="bgr" aria-label="Raggruppa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></button></div>
 <dialog id="dlg"></dialog><dialog id="tr"></dialog><dialog id="add"></dialog>
 <footer id="legale" class="mute" style="text-align:center;margin:24px 0 0;font-size:12px;line-height:1.5"><p>Dati, immagini e prezzi delle carte forniti da <a href="https://scryfall.com" target="_blank" rel="noopener" style="color:#e5b85c">Scryfall</a>. Cyclonic Trade non è prodotto né approvato da Scryfall.</p><p lang="en">Cyclonic Trade is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noopener" style="color:#e5b85c">Fan Content Policy</a>. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p></footer>
-<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 39</p>
+<p id="ver" class="mute" style="text-align:center;margin:12px 0 100px">Cyclonic Trade · versione 40</p>
 <script>
 const $=id=>document.getElementById(id);
 let db={places:{},cards:{},rate:7.46};
@@ -1084,9 +1096,11 @@ function proponi(raw,done,again){
   };
   $('no').onclick=again;
 }
-function inFolder(c,f){
-  const l=db.places[cur]??=[],same=l.find(r=>r.id===c.id&&!!r.f===!!f&&!esatta(r));
-  same?(same.m?posseduta(same):same.q++):l.push({id:c.id,q:1,f});
+// lg: lingua letta dallo scan, se non è inglese
+function inFolder(c,f,lg){
+  if(isWL(cur))lg='';
+  const l=db.places[cur]??=[],same=l.find(r=>r.id===c.id&&!!r.f===!!f&&!esatta(r)&&(!lg||r.l===lg));
+  same?(same.m?posseduta(same):same.q++):l.push({id:c.id,q:1,f,...(lg?{l:lg}:{})});
   save();draw();
 }
 function scrivi(done){
@@ -1261,7 +1275,6 @@ function voce(done){
     rec=()=>d?.abort();
   };
 }
-let ocr;
 let actx;
 function suono(){
   try{actx??=new(window.AudioContext||window.webkitAudioContext)();actx.resume?.()}catch(e){}
@@ -1273,88 +1286,11 @@ function ping(){
     o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.25)}catch(e){}
   try{navigator.vibrate?.(60)}catch(e){}
 }
-function togliUna(p,id,f){
-  const l=db.places[p]||[],k=l.findIndex(r=>r.id===id&&!!r.f===!!f&&!r.m);
+function togliUna(p,id,f,lg){
+  const l=db.places[p]||[],k=l.findIndex(r=>r.id===id&&!!r.f===!!f&&!r.m&&(!lg||isWL(p)||r.l===lg));
   if(k<0)return;copia();l[k].q>1?l[k].q--:l.splice(k,1);save();draw();
 }
-// Scan dal vivo: ogni carta riconosciuta viene aggiunta subito con un "ping".
-// uno: funzione(carta) per la modalità ricerca (prima carta letta, poi chiude).
-async function scan(done,uno){
-  suono();
-  apri(`<div style="position:relative"><video id="v" autoplay playsinline muted style="width:100%;max-height:52vh;display:block;object-fit:contain"></video></div>
-<div class="scbar">${uno?'':`<button id="sfoil">Foil: ${L('no','off')}</button>`}<button id="sfoto">${ICAM} ${L('Da una foto','From a photo')}</button><input type="file" id="sff" accept="image/*" hidden></div>
-<p id="st">${L('Avvio la fotocamera…','Starting the camera…')}</p>${uno?'':`<h3 id="sh" hidden>${L('Aggiunte','Added')} <span id="sn"></span></h3><div id="slist"></div>`}`);
-  const st=$('st'),path=cur,annullabile=done===inFolder,cache=new Map();
-  let foil=false,n=0,lampo=0,pausa=false;
-  const cand=async t=>{if(!cache.has(t))cache.set(t,await candidati(t).catch(()=>[]));return cache.get(t)};
-  if(!uno)$('sfoil').onclick=()=>{foil=!foil;$('sfoil').classList.toggle('on',foil);$('sfoil').textContent='Foil: '+(foil?L('sì','on'):L('no','off'))};
-  const aggiungi=c=>{
-    ping();lampo=Date.now();
-    if(uno){add.close();return uno(c)}
-    const ff=foil,k='s'+(++n),pr=c.prices?.[ff?'eur_foil':'eur'];
-    done(slim(c),ff);
-    $('sh').hidden=false;$('sn').textContent='('+n+')';
-    $('slist').insertAdjacentHTML('afterbegin',`<div class="r g" id="${k}"><img src="${img(c)}" alt=""><div><b>${esc(c.name)}</b>${ff?' <span class="fo" style="display:inline-block">F</span>':''}<div class="mute">${esc(c.set_name||'')} #${esc(c.collector_number||'')}, ${pr?fv(+pr):'n/d'}</div></div>${annullabile?`<button class="no">${L('Annulla','Undo')}</button>`:''}</div>`);
-    if(annullabile)$(k).querySelector('button').onclick=()=>{togliUna(path,c.id,ff);$(k).remove();n--;$('sn').textContent=n?'('+n+')':''};
-    st.textContent=L('Aggiunta: ','Added: ')+c.name+L('. Passa alla prossima carta.','. Show the next card.');
-  };
-  $('sfoto').onclick=()=>$('sff').click();
-  $('sff').onchange=async()=>{
-    const f=$('sff').files[0];$('sff').value='';if(!f)return;
-    pausa=true;st.textContent=L('Leggo la foto…','Reading the photo…');
-    try{const nome=await leggiFoto(f),c=nome&&(await cand(nome))[0];c?aggiungi(c):st.textContent=L('Nome non letto: prova un\'altra foto.','Name not read: try another photo.')}
-    catch(e){st.textContent=L('Foto non leggibile: controlla la connessione.','Photo not readable: check the connection.')}
-    finally{pausa=false}
-  };
-  const v=$('v');
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
-    v.srcObject=stream;await v.play();
-    st.textContent=L('Carico il lettore…','Loading the reader…');
-    await caricaOCR();
-  }catch(e){if(st.isConnected)st.textContent=L('Scansione dal vivo non disponibile','Live scan not available')+' ('+(e.name||L('lettore non caricato','reader not loaded'))+'). '+L('Puoi usare "Da una foto".','You can use "From a photo".');return}
-  if(!st.isConnected||!stream)return;
-  const W=v.videoWidth,H=v.videoHeight,h=Math.min(H*.92,W*.92*88/63),w=h*63/88,x=(W-w)/2,y=(H-h)/2;
-  const vista=document.createElement('canvas');vista.width=W;vista.height=H;vista.style.cssText='width:100%;max-height:52vh;object-fit:contain;display:block';
-  v.parentNode.append(vista);v.style.cssText='position:absolute;width:1px;opacity:0';
-  const vg=vista.getContext('2d');
-  (function quadro(){
-    if(!vista.isConnected||!stream)return;
-    vg.drawImage(v,0,0);
-    const f=Date.now()-lampo<450;
-    if(f){vg.fillStyle='#ffe9a033';vg.fillRect(x,y,w,h)}
-    vg.strokeStyle=f?'#fff3c4':'#e5b85c';vg.lineWidth=f?14:6;vg.strokeRect(x,y,w,h);
-    requestAnimationFrame(quadro);
-  })();
-  const leggi=async(a,b,cw,ch,mode)=>{
-    const k=document.createElement('canvas');k.width=w*cw*2;k.height=h*ch*2;
-    const g=k.getContext('2d');g.filter='grayscale(1) contrast(1.5)';g.drawImage(v,x+w*a,y+h*b,w*cw,h*ch,0,0,k.width,k.height);
-    await ocr.setParameters({tessedit_pageseg_mode:mode});
-    return(await ocr.recognize(k)).data.text.trim();
-  };
-  const riconosci=async()=>{
-    const nome=(await leggi(.06,.038,.72,.075,'7')).replace(/[^A-Za-z ,'-]/g,'').replace(/\s+/g,' ').trim();
-    const codice=(await leggi(.03,.915,.5,.07,'6')).toUpperCase();
-    const num=codice.match(/(\d{1,4})\s*\/\s*\d+/)?.[1]||codice.match(/\b[CURMLST]\s*(\d{3,4})\b/)?.[1],set=codice.match(/\b([A-Z0-9]{3})\b\W*(EN|IT|DE|FR|ES|JA|PT)\b/)?.[1];
-    if(set&&num){const o=await cand(set+' '+num);if(o.length&&(nome.length<=3||simile(nome,o[0].name)>=.6))return o[0]}
-    if(nome.length>3){const o=await cand(nome);if(o.length&&simile(nome,o[0].name)>=.8)return o[0]}
-    return null;
-  };
-  // "ultima": nome della carta appena aggiunta. Si azzera quando il riquadro resta vuoto per due letture.
-  let ultima='',vuoti=0;
-  st.textContent=uno?L('Inquadra la carta nel riquadro dorato.','Frame the card in the gold box.'):L('Inquadra una carta alla volta nel riquadro dorato: ogni carta letta si aggiunge da sola.','Frame one card at a time in the gold box: each card read is added automatically.');
-  while(st.isConnected&&stream&&add.open){
-    if(pausa){await wait(300);continue}
-    let c=null;try{c=await riconosci()}catch(e){}
-    if(!st.isConnected||!stream||!add.open||pausa)continue;
-    if(!c){if(++vuoti>=2)ultima='';await wait(120);continue}
-    vuoti=0;
-    if(norm(c.name)===ultima){st.textContent=L('Già aggiunta. Togli la carta per aggiungerne un\'altra copia.','Already added. Remove the card to add another copy.');await wait(250);continue}
-    ultima=norm(c.name);aggiungi(c);
-    if(uno)return;
-    await wait(500);
-  }
-}
+// Lo scan delle carte sta in scan.js (versione 40).
 const serve=f=>cur?f(inFolder):alert('Entra prima in una cartella.');
 $('scan').onclick=()=>serve(scan);$('voce').onclick=()=>serve(voce);$('scrivi').onclick=()=>serve(scrivi);
 $('set').onclick=()=>serve(setCompleto);
@@ -2077,20 +2013,6 @@ function barraStrumenti(){
 $('tF').onclick=()=>$('filtri').onclick();$('tO').onclick=()=>$('bord').onclick();$('tG').onclick=()=>$('bgr').onclick();
 // ---------- ricerca universale: testo, voce e foto ----------
 const ICAM=svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),IMIC=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
-async function caricaOCR(){
-  if(!window.Tesseract)await new Promise((ok,ko)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';t.onload=ok;t.onerror=ko;document.head.append(t)});
-  return ocr??=await Tesseract.createWorker('eng');
-}
-async function leggiFoto(file){
-  const o=await caricaOCR(),im=await createImageBitmap(file),W=im.width,H=im.height;
-  const pezzo=async(a,b,cw,ch,mode)=>{const z=Math.min(2,1600/Math.max(W*cw,H*ch)),k=document.createElement('canvas');k.width=W*cw*z;k.height=H*ch*z;const g=k.getContext('2d');g.filter='grayscale(1) contrast(1.5)';g.drawImage(im,W*a,H*b,W*cw,H*ch,0,0,k.width,k.height);await o.setParameters({tessedit_pageseg_mode:mode});return(await o.recognize(k)).data.text};
-  const pulisci=t=>t.replace(/[^A-Za-z ,'-]/g,'').replace(/\s+/g,' ').trim();
-  const nome=pulisci(await pezzo(.06,.038,.72,.075,'7'));
-  if(nome.length>3){const c=await candidati(nome);if(c.length&&simile(nome,c[0].name)>=.6)return c[0].name}
-  const righe=(await pezzo(0,0,1,1,'3')).split('\n').map(pulisci).filter(x=>x.length>3).slice(0,6);
-  for(const r of righe){const c=await candidati(r);if(c.length&&simile(r,c[0].name)>=.7)return c[0].name}
-  return righe[0]||'';
-}
 function potenzia(inp){
   if(inp.dataset.sv)return;inp.dataset.sv=1;
   const foto=inp.classList.contains('sv'),en=foto||inp.classList.contains('en'),box=document.createElement('span');
@@ -2119,7 +2041,12 @@ function potenzia(inp){
   }
   if(foto){
     const c=document.createElement('button');c.type='button';c.innerHTML=ICAM;c.setAttribute('aria-label',L('Scansiona','Scan'));k.append(c);
-    c.onclick=()=>inp.aggiungi?scan(inp.aggiungi):scan(null,card=>metti(card.name));
+    c.onclick=()=>inp.aggiungi?scan(inp.aggiungi):scan(null,card=>{
+      // dalla Home, una carta che non si ha ancora si apre subito, pronta da aggiungere
+      const mia=Object.entries(db.places).some(([p,l])=>!isWL(p)&&l.some(r=>!r.m&&db.cards[r.id]?.name===card.name));
+      if(cur||inp.id!=='cerca'||mia)return metti(card.name);
+      setTimeout(()=>proponiDove(card,()=>c.onclick()),150);
+    });
   }
 }
 new MutationObserver(()=>document.querySelectorAll('input.sv:not([data-sv]),input.svm:not([data-sv])').forEach(potenzia)).observe(document.body,{childList:true,subtree:true});
@@ -2375,7 +2302,31 @@ function ricercaHome(q){
     if(!c||!norm(c.name).includes(norm(q)))continue;
     const e=g[c.oid]??={c,posti:{}};e.posti[p]=(e.posti[p]||0)+r.q;
   }
-  return Object.values(g).sort((a,b)=>a.c.name.localeCompare(b.c.name)).slice(0,40).map(({c,posti})=>`<div class="wrow"><img src="${c.img}" alt=""><div><b>${esc(c.name)}</b><div>${Object.entries(posti).map(([p,n])=>`<button class="chip" data-pp="${esc(p)}">${esc(p.split('/').map(titolo).join(' › '))} ×${n}</button>`).join(' ')}</div></div></div>`).join('')||'Nessuna carta trovata.';
+  return Object.values(g).sort((a,b)=>a.c.name.localeCompare(b.c.name)).slice(0,40).map(({c,posti})=>`<div class="wrow"><img src="${c.img}" alt=""><div><b>${esc(c.name)}</b><div>${Object.entries(posti).map(([p,n])=>`<button class="chip" data-pp="${esc(p)}">${esc(p.split('/').map(titolo).join(' › '))} ×${n}</button>`).join(' ')}</div></div></div>`).join('')+fuoriHome(q,g);
+}
+// versione 40: nella Home si trovano anche le carte che non si possiedono ancora, con un tocco si aggiungono
+let tfh,nomiH={};
+function fuoriHome(q,g){
+  q=q.trim();if(q.length<3)return Object.keys(g).length?'':L('Scrivi almeno tre lettere.','Type at least three letters.');
+  const miei=new Set(Object.values(g).map(x=>x.c.name)),nomi=nomiH[q];
+  if(!nomi){
+    clearTimeout(tfh);
+    tfh=setTimeout(async()=>{const n=await nomiScryfall(q);if($('cerca').value.trim()!==q)return;nomiH={[q]:n||[]};if(!cur)draw()},300);
+    return `<p class="mute">${L('Cerco tra tutte le carte…','Searching all cards…')}</p>`;
+  }
+  const l=nomi.filter(n=>!miei.has(n)).slice(0,6);
+  return l.length?`<h3>${L('Non ce l\'hai ancora','Not in your collection yet')}</h3>`+l.map(n=>`<button class="row" data-nh="${esc(n)}"><i>${ico.piu}</i><span><b>${esc(n)}</b><span class="mute">${L('Tocca per vederla e aggiungerla','Tap to see it and add it')}</span></span>›</button>`).join(''):Object.keys(g).length?'':L('Nessuna carta trovata.','No card found.');
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest?.('[data-nh]');if(!b)return;
+  const raw=await named(b.dataset.nh).catch(()=>null);
+  if(!raw)return alert(L('Carta non trovata. Controlla la connessione.','Card not found. Check your connection.'));
+  proponiDove(raw,()=>add.close());
+});
+// mostra la carta, poi chiede in quale cartella metterla
+function proponiDove(raw,riprova){
+  let fatto=false;
+  proponi(raw,(c,f)=>{fatto=true;dove(()=>inFolder(c,f))},()=>{if(!fatto)riprova()});
 }
 function muovi(a,b){
   folders();
@@ -2407,9 +2358,10 @@ fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols='+Object.keys(VALU
     db.rate=d.rates.DKK;db.rates={...db.rates,...d.rates};$('cambio').value=db.rate;save();draw();
   }).catch(()=>{});
 </script>
-<script src="online.js?v=39"></script>
-<script src="buste.js?v=39"></script>
-<script src="aggiorna.js?v=39"></script>
-<script src="trasloco.js?v=39"></script>
+<script src="scan.js?v=40"></script>
+<script src="online.js?v=40"></script>
+<script src="buste.js?v=40"></script>
+<script src="aggiorna.js?v=40"></script>
+<script src="trasloco.js?v=40"></script>
 </body>
 </html>
