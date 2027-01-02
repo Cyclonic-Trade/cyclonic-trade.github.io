@@ -18,7 +18,7 @@ Cyclonic Trade è una web app per collezionisti di Magic: The Gathering, pensata
 - Non è un programmatore. Scrivi in italiano, spiega in modo semplice e dai passaggi verificabili.
 - Prima di ogni modifica verifica cosa esiste già. Se una funzione c'è e funziona, non toccarla. Intervieni solo su ciò che manca o è difettoso.
 - Vuole accumulare più modifiche e farle insieme. Quando dice di non applicare ancora una modifica, annotala e aspetta.
-- Ogni rilascio deve aumentare il numero di versione scritto in fondo alla pagina (elemento `#ver`, ora "versione 39") e lo stesso numero in `versione.json` e in `?v=` di `online.js`, `buste.js`, `aggiorna.js` e `trasloco.js`. Serve a lui per capire se sta guardando la versione nuova.
+- Ogni rilascio deve aumentare il numero di versione scritto in fondo alla pagina (elemento `#ver`, ora "versione 40") e lo stesso numero in `versione.json` e in `?v=` di `scan.js`, `online.js`, `buste.js`, `aggiorna.js` e `trasloco.js`. Serve a lui per capire se sta guardando la versione nuova.
 - Non perdere i suoi dati: ogni operazione che rimuove o sposta carte chiama `copia()` (salva in `localStorage` la chiave `grimorio_prima`, usata da "Annulla ultima rimozione"). Le eliminazioni chiedono doppia conferma.
 - Non dire che una funzione "funziona" se non l'hai provata. Dichiara cosa hai verificato e cosa no.
 
@@ -47,7 +47,7 @@ Scambi che aggiornano la collezione (versione 17): "Concludi lo scambio" (`chiud
 Wish List: liste separate (anche una per mazzo), vista elenco o griglia, prezzo sempre visibile, stellina per la priorità, indicatore "da altri utenti" (segnaposto).
 Pulsante dorato + su ogni pagina con tutte le aggiunte; menu con i tre puntini per i comandi della pagina; freccia indietro dorata.
 Voce (versione 16): motore unico `dettatura(o)` con `micAttivo`. Resta accesa finché l'utente non tocca di nuovo il microfono (si riavvia da sola dopo ogni pausa), pulsante rosso acceso che pulsa. Più carte si separano con "next": nel + Dettatura e nel campo `#nm` (proprietà `inp.multi`) vanno al controllo `rivedi`; nella ricerca resta l'ultima carta detta.
-Scan dal vivo (versione 16, `scan(done,uno)`): la fotocamera legge di continuo e aggiunge ogni carta riconosciuta da sola con un "ping" (`ping()`, WebAudio) e una vibrazione; la stessa carta non si ripete finché non esce dal riquadro; pulsante Foil, elenco delle aggiunte con Annulla (`togliUna`), "Da una foto" come opzione secondaria. Le icone della fotocamera nei campi aprono lo scan: nei campi di aggiunta (`inp.aggiungi`) aggiunge, nella ricerca scrive il nome e chiude.
+Scan dal vivo: rifatto nella versione 40, vedi "Scan delle carte".
 Tocca fuori per chiudere: tutte le finestre (`dialog`) si chiudono toccando lo sfondo scuro; il controllo delle carte dettate chiede conferma (`add.dataset.chiedi`).
 Controlla decklist (versione 18, pulsante + > Strumenti): incolla o carica una lista (testo semplice, Moxfield, Arena, MTGO, Archidekt, CSV con colonna Name), cerca le carte su Scryfall per nome e confronta per `oid` con tutte le cartelle tranne Wish List e righe `m`. Mostra percentuale, mancanti con prezzo, possedute con posizione; terre base a parte (non contate tra le mancanti), Maybeboard e token saltati. Aggiunge le mancanti a una Wish List (anche una nuova col nome del mazzo) senza doppioni, copia l'elenco per Cardmarket. Funzioni `leggiDeck`, `cercaDeck`, `confronta`, `decklist`, `mostraDeck`, `aggiungiMancanti`. Giocatori vicini e scambi per completare il mazzo aspettano gli account.
 Mazzi Commander (versione 20): spazio "Comandante" in cima al mazzo (`#cmdslot`, `slotComandante`, `sceltaComandante`): si cerca qualsiasi carta su Scryfall, anche fuori dal mazzo (se manca la aggiunge al mazzo alla conferma), oppure si sceglie tra quelle già nel mazzo; due se compatibili. Il comandante appare per primo tra le carte. Il campo di ricerca della cartella ("Cerca qui") ha a sinistra un pulsante dorato + con la scritta "Aggiungi a questa cartella" (versione 24, contenitore `.cerbar`; `#cplus`: con testo apre "Cerca per nome" già compilato, vuoto apre il menu +) e sotto mostra i suggerimenti di Scryfall per aggiungere (`#csug`, `sugCerca`), con "già qui ×n". Ordina per: "Prezzo attuale" (prezzo di una copia, prima si chiamava Valore) e "Valore totale" (prezzo × quantità, valore `t`). "Sistema doppioni" compare solo se c'è qualcosa da sistemare (`calcoloDoppioni`). Suggerimenti per nome ordinati con `punti`/`ordinaNomi`/`nomiScryfall`: prima i nomi che cominciano con la parola scritta (es. "vivi" -> Vivi Ornitier); se l'autocomplete di Scryfall è pieno (20) e manca una carta così, si cerca a parte con `name:/^parola[ ,]/`.
@@ -87,6 +87,15 @@ Restano: importazione da testo, CSV di ManaBox e backup; selezione multipla con 
 - Righe uguali per `stessa` si uniscono con `compatta`. Filtri della pagina in `filtro`, luogo e contenitore del draft in `db.bset.p` e `.c`.
 - Elenco JSON (`daJson`, `leggiFile`): incollato, da file o da un link `#buste=` (compresso con `ON.comprimi`). Non è fidato: si passa da `pulito` e conferma la persona.
 
+## Scan delle carte (versione 40)
+
+Rifatto dopo il primo commento di un amico ("ho provato lo scan, non funzionava, ho chiuso"). Tutto in `scan.js` (`SCAN`, `scan(done,uno)`); `done(carta,foil,lingua)` aggiunge una carta dopo l'altra, `uno(carta)` prende la prima e chiude.
+- Lettore Tesseract nel repository (`lettore/`), non più da un sito esterno. Nomi in `lettore/nomi/` (inglese, italiano, tedesco, francese, spagnolo), rifatti ogni lunedì da `.github/workflows/nomi.yml` con `strumenti/nomi.py`.
+- Passi: `scatta` (riquadro più un margine `MARG`), `raddrizza` (trova i quattro bordi e raddrizza), `titolo_` (una zona diversa di `ZONE` a ogni giro; l'ultimo valore 1 = scritte bianche delle carte vecchie), `cercaNome` (confronto locale con i nomi, senza Scryfall), `fiducia` (2 subito, 1 se letta due volte, 0 solo suggerimento da toccare), `trovaEdizione` (sigla, numero e anno in basso). Se l'edizione non è sicura la riga aggiunta fa scegliere.
+- Nella Home, scan e ricerca trovano anche le carte che non si possiedono (`fuoriHome`, `proponiDove`): prima dicevano "Nessuna carta trovata", quindi per chi aveva la collezione vuota lo scan sembrava rotto.
+- Niente `ctx.filter`: Safari su iPhone può non averlo.
+- Provato nel browser simulato con 54 immagini vere di Scryfall storte, scure, sfocate e spostate: nome giusto circa 9 volte su 10, una sola carta sbagliata (un Lightning Bolt Alpha con un forte riflesso, preso per Island). Da verificare su telefoni veri: messa a fuoco, velocità, riflessi dei foil, pulsante Luce. Deboli: carte prima del 2003 (edizione da scegliere a mano), illustrazioni a tutta carta e titoli con caratteri speciali.
+
 ## Aggiornamento automatico (versione 33)
 
 `aggiorna.js` confronta `versione.json` con `#ver` all'apertura, al ritorno in primo piano, ogni 10 minuti e trascinando verso il basso. Se c'è una versione nuova ricarica la pagina, ma solo se nessuno sta facendo qualcosa (`occupato`), e torna alla pagina di prima. **A ogni rilascio aumentare anche `versione.json`**: se si dimentica, i dispositivi non si aggiornano da soli.
@@ -125,13 +134,13 @@ Da verificare: i prezzi usati sono quelli in euro di Scryfall, che l'utente riti
 
 ## Da verificare sul campo (non provato)
 
-Scansione dal vivo con la fotocamera (versione 16 provata solo con fotocamera e lettore finti: velocità del riconoscimento, suono e vibrazione da verificare sul telefono), dettatura continua (su Android il microfono può fare un piccolo suono a ogni riavvio dopo una pausa), pressione prolungata e uscita dalla selezione, aspetto delle tessere con le immagini, importazione di un CSV vero di ManaBox, set completi con lingue diverse, controllo di legalità con carte reali. Versione 14 provata solo nel browser simulato, con immagini finte: da verificare su tablet e telefono l'aspetto con illustrazioni vere e i simboli di mana. Il sideboard dei mazzi non è gestito; la regola Companion non è controllata.
+Scansione dal vivo con la fotocamera (vedi "Scan delle carte"), dettatura continua (su Android il microfono può fare un piccolo suono a ogni riavvio dopo una pausa), pressione prolungata e uscita dalla selezione, aspetto delle tessere con le immagini, importazione di un CSV vero di ManaBox, set completi con lingue diverse, controllo di legalità con carte reali. Versione 14 provata solo nel browser simulato, con immagini finte: da verificare su tablet e telefono l'aspetto con illustrazioni vere e i simboli di mana. Il sideboard dei mazzi non è gestito; la regola Companion non è controllata.
 
 ## Come provare le modifiche
 
 - Dopo ogni modifica estrai lo `<script>` principale e verifica la sintassi con `node --check`.
 - Fai prove con dati inventati (`db` finto) e un ambiente minimo di DOM. Se hai un browser headless, guarda la pagina disegnata e controlla i colori.
-- Non aggiungere dipendenze esterne se non servono. Le uniche librerie caricate da rete sono quella di riconoscimento testo (scansione) e i dati di Scryfall e Frankfurter.
+- Non aggiungere dipendenze esterne se non servono. Le uniche librerie caricate da rete sono i dati di Scryfall e Frankfurter.
 
 ## Pubblicazione
 
